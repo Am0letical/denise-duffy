@@ -299,6 +299,12 @@ button.card { border: 0; text-align: left; width: 100%; display: block; color: i
 .seg button[aria-checked="true"] { color: var(--on-surface); }
 .seg .n { font-weight: 400; opacity: 0.7; margin-left: 4px; }
 
+/* ---------- her own post (RP-0017) ---------- */
+.own-post { display: grid; gap: 10px; margin-bottom: 16px; }
+.own-auto { padding: 4px 4px; }
+.alt-caps { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid oklch(0% 0 0 / 0.1); }
+.alt-cap { display: grid; gap: 8px; justify-items: start; padding: 12px; border-radius: 16px; background: var(--surface-low); }
+
 /* ---------- switch: the thumb stretches while pressed ---------- */
 .switch {
   position: relative; flex: none; width: 52px; height: 32px; border: 0; padding: 0; border-radius: var(--r-full);
@@ -2332,6 +2338,7 @@ var TIDE_SETTING_DEFAULTS = {
   sitePublishedSig: '',     // what the shop looked like then, to tell when it has changes that aren't on the website yet
   siteDomain: '', siteDomainOn: false, siteDomainCheck: '',  // her own web address (LogicSite.gs): the name, in use or not, the last check
   bizDueDays: 7,            // Business info: how many days before something's due Home says so
+  postSuggestOff: false,     // Social: true when she makes her own posts only (RP-0017)
   repeatHidden: [],         // expenses that looked like they repeat, and she said they don't
   expenseIdeasHidden: [],   // suggested expenses she said aren't hers (Money)
   shopRates: '', shopSelfSizes: [], shopPrintfulAuto: true, shopRatesChecked: false, shopFromPostcode: '2318', shopFromPlace: 'Medowie, NSW',  // the shop (LogicShop.gs): her postage rates, the sizes she posts, Printful straight away
@@ -2600,7 +2607,7 @@ var TIDE_SCHEMAS = {
       ['artistDecision', 'Artist decision', 'text'], ['adminDecision', 'Admin decision', 'text'],
       ['rejectedBy', 'Rejected by', 'text'], ['rejectReason', 'Reject reason', 'text'], ['decided', 'Decided', 'date'],
       ['clash', 'Clash', 'text'], ['remindAt', 'Post at', 'date'], ['reminded', 'Reminded', 'bool'],
-      ['source', 'Source', 'text'],
+      ['source', 'Source', 'text'], ['altCaptions', 'Other wordings', 'json'], ['mention', 'Tag or mention', 'text'], ['own', 'Her own post', 'bool'],
       ['adStatus', 'Ad status', 'text'], ['adResearch', 'Ad research', 'json'], ['adPlan', 'Ad plan', 'json'], ['adNote', 'Ad note', 'text'],
       ['adTries', 'Ad tries', 'number'], ['adAt', 'Ad researched', 'date'], ['adConfirmedAt', 'Ad confirmed', 'date'], ['adStarted', 'Ad started', 'date'],
       ['adFinished', 'Ad finished', 'date'], ['adMeta', 'Ad in Meta', 'json'], ['adNeedsOk', 'Ad needs OK', 'bool'], ['adOkBy', 'Ad OK by', 'text'],
@@ -5735,6 +5742,26 @@ function tideContent(env, t) {
     });
   }
 
+  /** Whether the app plans posts from her footage by itself (Settings, on Social). Off: only the posts she makes. */
+  function suggestOff() { return env.settings.get().postSuggestOff === true; }
+  function setPostSuggestions(on) {
+    t.need(['admin', 'artist']);
+    if (typeof on !== 'boolean') t.fail('On or off?');
+    env.settings.set({ postSuggestOff: !on });
+    return { on: on };
+  }
+  /** One of the other wordings becomes the caption; the one it replaces is kept as a choice. */
+  function useAltCaption(id, i) {
+    t.need(['admin', 'artist']);
+    return env.lock(function () {
+      var c = t.find('content', id), alts = t.list(c.altCaptions).slice(), n = Number(i);
+      if (!(n >= 0 && n < alts.length)) t.fail('That wording isn’t there any more.');
+      if (['Suggested', 'Approved', 'Held', 'Failed'].indexOf(c.status) < 0) t.fail(c.status === 'Posted' ? 'This one has already gone out.' : 'This one can’t be changed right now.');
+      var was = c.caption; alts[n] = was;
+      env.table('content').update(id, { caption: t.list(c.altCaptions)[n], altCaptions: alts, updated: t.nowIso() });
+      return { ok: true };
+    });
+  }
   function updateContent(id, ch) {
     var role = t.need(['admin', 'artist']);
     ch = ch || {};
@@ -5832,14 +5859,15 @@ function tideContent(env, t) {
     var format = C.FORMATS.indexOf(p.format) >= 0 ? p.format : video ? 'Reel' : ids.length > 1 ? 'Carousel' : 'Photo post';
     if ((format === 'Reel' || format === 'Story') && !video && format === 'Reel') format = ids.length > 1 ? 'Carousel' : 'Photo post';
     if (format === 'Carousel' && ids.length < 2) format = 'Photo post';
-    var note = t.text(p.note, 600);
+    var note = t.text(p.note, 600), tags = t.text(p.tags, 200);
     return env.lock(function () {
       var now = t.nowIso(), id = env.nextId('CN', 4);
       env.table('content').append({
         id: id, created: now, type: 'Post', platform: 'Instagram and Facebook', format: format, pillar: '',
         title: note ? note.split(/[.!?\n]/)[0].slice(0, 70) : 'Made from ' + ids.length + (ids.length === 1 ? ' piece' : ' pieces') + ' you picked',
         caption: '', hashtags: '', onScreen: '', plan: [], footageIds: ids, cta: '', why: '',
-        purpose: (role === 'artist' ? env.brand.artistName + ' picked these to go together' : 'Picked to go together') + (note ? ': ' + note : '.'),
+        purpose: (role === 'artist' ? env.brand.artistName + ' picked these to go together' : 'Picked to go together') + (note ? ': ' + note : '.') +
+          (tags ? ' Who to tag or mention: ' + tags + ' (put them in the caption as written).' : ''), mention: tags, own: true,
         checks: ['Uses every piece that was picked, in that order'], revisions: 0, feedback: [], campaign: '', round: '', tries: 0,
         status: 'Planned', artistDecision: '', adminDecision: '', rejectedBy: '', rejectReason: '', source: 'Picked', updated: now
       });
@@ -5890,7 +5918,8 @@ function tideContent(env, t) {
         scheduledAt: c.scheduledAt || '', targets: c.targets || {}, stats: c.stats || null, preflight: c.preflight || null,
         postedAt: c.postedAt || '', postError: c.postError || '',
         artistDecision: c.artistDecision || '', adminDecision: c.adminDecision || '', needs: approversFor(c), clash: clashOf(c),
-        rejectedBy: c.rejectedBy || '', rejectReason: c.rejectReason || '', decided: c.decided || '', remindAt: c.remindAt || '', source: c.source || ''
+        rejectedBy: c.rejectedBy || '', rejectReason: c.rejectReason || '', decided: c.decided || '', remindAt: c.remindAt || '', source: c.source || '',
+        altCaptions: t.list(c.altCaptions), mention: c.mention || '', own: c.own === true
       };
     }).reverse();
     var rounds = t.rows('rounds').filter(function (r) { return r.stage !== 'Empty' && r.stage !== 'Uploading'; }).map(function (r) {
@@ -5913,7 +5942,7 @@ function tideContent(env, t) {
       footage: footage, content: content, rounds: rounds, questions: questions, campaigns: campaigns,
       notes: rowsWhere('notes', function (n) { return n.active === true || n.active === 'TRUE'; }).map(function (n) { return { id: n.id, text: n.text, created: n.created }; }).reverse(),
       brief: { voice: s.briefVoice || '', audience: s.briefAudience || '', goals: s.briefGoals || '', avoid: s.briefAvoid || '' },
-      studio: { on: !!env.features.studio, approvers: C.POST_APPROVERS, baseChecks: C.BASE_CHECKS, maxRevisions: C.MAX_REVISIONS },
+      studio: { suggestOff: env.settings.get().postSuggestOff === true, on: !!env.features.studio, approvers: C.POST_APPROVERS, baseChecks: C.BASE_CHECKS, maxRevisions: C.MAX_REVISIONS },
       contextIdeas: contextIdeas()
     };
   }
@@ -6051,7 +6080,7 @@ function tideContent(env, t) {
         });
         Object.keys(mine).forEach(function (fid) { if (mine[fid].status === 'New') env.table('footage').update(fid, { status: 'Seen' }); });
         var asked = 0;
-        if (!rd.quick) {
+        if (!rd.quick && !suggestOff()) {
           t.list(r.questions).slice(0, C.MAX_QUESTIONS).forEach(function (q) {
             var text = t.text(q && q.question, 300);
             if (!text) return;
@@ -6078,7 +6107,7 @@ function tideContent(env, t) {
         if (id && !rd) return;
         var known = {};
         t.rows('footage').forEach(function (f) { known[f.id] = f; });
-        var checked = checkPlan(r.posts, rd, known);
+        var checked = suggestOff() ? { kept: [], dropped: [] } : checkPlan(r.posts, rd, known);
         dropped = checked.dropped;
         checked.kept.forEach(function (p) {
           env.table('content').append({
@@ -6089,7 +6118,7 @@ function tideContent(env, t) {
           });
           made++;
         });
-        t.list(r.shots).slice(0, 4).forEach(function (s) {
+        (suggestOff() ? [] : t.list(r.shots)).slice(0, 4).forEach(function (s) {
           var title = t.text(s && s.title, 160), brief = t.text(s && s.brief, 1200);
           if (!title || !brief) return;
           env.table('content').append({
@@ -6121,6 +6150,7 @@ function tideContent(env, t) {
         env.table('content').update(id, {
           videoId: reedit ? '' : (c.videoId || ''), editStatus: next === 'Editing' ? 'Queued' : (c.editStatus || ''), reedit: false,
           caption: caption, hashtags: t.text(r.hashtags, 400), onScreen: t.text(r.on_screen_text, 600),
+          altCaptions: t.list(r.other_captions).map(function (x) { return t.text(x, 3000); }).filter(function (x) { return x && x !== caption; }).slice(0, 2),
           plan: c.format === 'Reel' || c.format === 'Story' ? cleanList(r.edit_plan, 12, 300) : [],
           cta: t.text(r.call_to_action, 200), why: t.text(r.why, 600) || c.purpose, clash: t.text(r.clash, 300),
           nudges: t.list(r.nudges).slice(0, 3).map(function (n) { return { label: t.text(n && n.label, 60), tip: t.text(n && n.tip, 240) }; }).filter(function (n) { return n.label; }),
@@ -6148,7 +6178,7 @@ function tideContent(env, t) {
       updateFootage: updateFootage, answerQuestion: answerQuestion,
       decideContent: decideContent, deletePost: deletePost, undoApproval: undoApproval, undoReject: undoReject, steerContent: steerContent, requestRevision: requestRevision, updateContent: updateContent, markContent: markContent,
       requestSuggestions: requestSuggestions, saveBrief: saveBrief, addNote: addNote, removeNote: removeNote,
-      saveCampaign: saveCampaign, completeCampaign: completeCampaign, makePost: makePost
+      saveCampaign: saveCampaign, completeCampaign: completeCampaign, makePost: makePost, setPostSuggestions: setPostSuggestions, useAltCaption: useAltCaption
     },
     snapshot: snapshot,
     studio: studio
@@ -9159,6 +9189,10 @@ var TIDE_GUIDE = [
   { id: 'g-asks', area: 'Your website', to: 'artist', icon: 'add_a_photo', title: 'What your website still needs',
     say: 'Small asks on Home: a photo, a few words. What you send goes straight onto your website’s draft.',
     steps: ['Tap one of the website asks on Home.', 'Send the photo or your words. Not ready? “Remind me at the weekend”.', 'Then look in Website and Publish.'] },
+  { id: 'g-own-post', area: 'Social', to: 'all', icon: 'edit_note', title: 'Make your own post', say: 'Your photos or video, your idea and who to tag. The wording is suggested, with two other ways to say it.',
+    steps: ['Social › Make my own post.', 'Tap your photos or clips, then Next.', 'Say your idea and who to tag, then Suggest the wording.', 'In To review, pick a wording, OK it and pick a time.'], go: { view: 'content', tip: 'Tap Make my own post.' } },
+  { id: 'g-helper-notepad', area: 'Getting around', to: 'all', icon: 'draw', title: 'Your helper’s notepad', say: 'A note to write, draw and add photos on, from your helper.',
+    steps: ['Open your helper.', 'Tap Notepad.', 'Write, draw with the pen, or add a photo.'], go: { view: 'home', tip: 'Open your helper.' } },
   { id: 'g-posts', area: 'Social', to: 'all', icon: 'perm_media', title: 'Posts from your photos and clips',
     say: 'Add photos or video and Tide Book drafts posts in your voice. Nothing goes out until you’ve approved it.',
     steps: ['Tap “Add photos or video” on Home.', 'Open Posts › Review to read the drafts.', 'Approve, ask for changes, or pick a time to post.'], go: { view: 'content', state: { contentTab: 'review' }, tip: 'Your drafts to review.' } },
@@ -9190,6 +9224,15 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-11-29-own-post', on: '2026-11-29', to: 'all', icon: 'edit_note', title: 'Make your own post',
+    say: 'Pick your photos or video, say your idea and who to tag, and the wording is polished for you, with hashtags and two other ways to say it. You choose, OK it, and pick a time, so posts go out spaced, not all at once. You can also switch off Tide Book suggesting posts from your footage.',
+    steps: ['Social › Make my own post.', 'Tap your photos or clips, then Next. Tap Add for new ones.', 'Say your idea and who to tag, then Suggest the wording.', 'In To review, pick the wording you like, OK it, and pick a time.'], go: { view: 'content', tip: 'Tap Make my own post.' } },
+  { id: '2026-11-29-helper-notepad', on: '2026-11-29', to: 'all', icon: 'draw', title: 'A notepad from your helper',
+    say: 'Your helper has a Notepad button. It opens a new note to write, draw and add photos on. It’s kept in your Notes, so your helper can look at it with you.',
+    steps: ['Open your helper (the round button).', 'Tap Notepad, at the bottom.', 'Write, tap the pen to draw, or the camera to add a photo.'], go: { view: 'home', tip: 'Open your helper.' } },
+  { id: '2026-11-29-helper-yes-no', on: '2026-11-29', to: 'all', icon: 'check_circle', title: 'Yes and No to tap',
+    say: 'When your helper asks something like “Shall I add that to your notes?”, tap Yes or No. No more typing yes.',
+    steps: ['Ask your helper something.', 'When it asks a yes or no question, tap Yes or No.'], go: { view: 'home', tip: 'Open your helper.' } },
   { id: '2026-11-26-heads-up', on: '2026-11-26', to: 'all', icon: 'schedule', title: 'A heads-up before it’s away',
     say: 'When Tide Book is going to be away for a while, a strip at the top says so and counts down. It turns red when it starts, and goes by itself when it’s over.',
     steps: ['Finish what you’re doing before the countdown ends. Everything saved is safe.', 'While it’s red, wait until the time it shows.'], go: { view: 'home', tip: 'The strip only shows when something’s planned.' } },
@@ -16287,6 +16330,8 @@ var Kit = (function () {
       only: /\b(ask claude|agree|i consent|allow claude|send to claude|checked? online|learn from|open it for good|forgotten it)\b/i,
       skip: function () { var a = PRIVATE_AREA.replace(', .tf, textarea, input', ''); return S.view === 'notes' ? a.replace('[class*="nt-"], ', '') : a; },
       used: function (kind) { if (window.UsageWatch && UsageWatch.on && HELPER_USED[kind]) UsageWatch.note(HELPER_USED[kind]); },
+      // a notepad from the helper (Denise, RP-0016): a new note to write, draw and add photos on, kept in her Notes, which the helper can read at home
+      notepad: { label: 'Notepad', open: function () { openNote(null, { title: 'Notepad' }); } },
       colours: [['#A8CBE6', 'sea blue', 'calm'], ['#A9D6C5', 'sea glass', 'calm'], ['#E9B7C6', 'shell pink', 'warm'], ['#F2D28B', 'sand', 'playful'], ['#E8B58F', 'clay', 'warm'], ['#C9B8E8', 'dusk', 'calm']],
       look: { paper: 'var(--surface-lowest, #fff)', ink: 'var(--on-surface, #23302f)', soft: 'var(--surface-low, #f1eadf)', line: 'rgb(0 0 0 / .12)', main: 'var(--primary, #23465a)', onMain: 'var(--on-primary, #fff)', font: 'Figtree, system-ui, sans-serif', radius: 24 } });
   }
@@ -22070,6 +22115,14 @@ var Kit = (function () {
     if (c.videoUrl) card.insertBefore(h('a', { class: 'video-bar press soft', href: c.videoUrl, target: '_blank', rel: 'noopener' },
       icon('play_circle', true), h('span', { class: 'grow', text: 'Watch the edited video' }), chip('Edited in Everygen', 'approved')), body);
     else if (c.editStatus === 'Skipped' && mode === 'review') card.insertBefore(h('div', { class: 'video-bar off' }, icon('info'), h('span', { class: 'grow', text: 'Not edited: ' + (c.editNote || 'see the edit plan') })), body);
+    if (mode === 'review' && (c.altCaptions || []).length && ['Suggested', 'Approved', 'Held', 'Failed'].indexOf(c.status) >= 0) {
+      var alts = h('div', { class: 'alt-caps' }, h('b', { text: 'Other ways to say it' }));
+      c.altCaptions.forEach(function (a, i) {
+        var use = btn('tonal', 'Use this one', { sm: true, icon: 'swap_horiz', bare: false, onclick: function () { K.setBusy(use, true); api('useAltCaption', c.id, i).then(refresh).then(function () { K.haptic('success'); render(); toast('Changed. The old wording is kept as a choice.'); }).catch(function (e) { K.setBusy(use, false); fail(e); }); } });
+        alts.appendChild(h('div', { class: 'alt-cap' }, h('p', { class: 'post-caption', 'data-full': '1', text: a }), use));
+      });
+      body.appendChild(alts);
+    }
     if (mode === 'review') {
       var wb = whyBox(c); if (wb) body.appendChild(wb);
       if (c.revisions && c.feedback.length) {
@@ -22155,6 +22208,10 @@ var Kit = (function () {
       label: 'Show', value: S.contentTab, onChange: function (v) { S.contentTab = v; S.animate = true; render(); },
       options: [{ value: 'review', label: 'To review', count: (mine.length + S.data.questions.length) || undefined }, { value: 'library', label: 'Library', count: (outCount + shotsOpen.length) || undefined }]
     })), 1));
+    // her own post (RP-0017): her photos or video, her idea and who to tag; the words are suggested, and it's booked in
+    main.appendChild(rise(h('div', { class: 'own-post' }, btn('filled', 'Make my own post', { icon: 'edit_note', block: true, bare: false, onclick: function () { if (!(S.data.footage || []).length) { toast('Add your photos or video first. Then tap Make my own post again.'); openAddFootage(); return; } S.contentTab = 'library'; S.libPart = 'footage'; S.pick = []; render(); toast('Tap the photos and clips to use, then Next. Or tap Add for new ones.'); } }),
+      h('div', { class: 'switch-row own-auto' }, h('div', {}, h('div', { class: 'title-m', text: 'Suggest posts from my footage' }), h('div', { class: 'body-m', text: S.data.studio && S.data.studio.suggestOff ? 'Off: only the posts you make yourself.' : 'On: Tide Book also plans posts from what you add.' })),
+        K.switchBtn({ checked: !(S.data.studio && S.data.studio.suggestOff), label: 'Suggest posts from my footage', onChange: function (v) { api('setPostSuggestions', v).then(refresh).then(function () { K.haptic('success'); render(); toast(v ? 'Tide Book will suggest posts again.' : 'Only the posts you make yourself now.'); }).catch(fail); } }))), 1));
     var dd = { posts: posts, mine: mine, ready: ready, all: all, shotsOpen: shotsOpen };
     if (S.contentTab === 'review') tabReview(main, dd);
     else {
@@ -22252,13 +22309,15 @@ var Kit = (function () {
       s1.appendChild(K.choices({ label: 'Kind of post', value: first, options: [first, second].map(function (v) { return { value: v, label: v, icon: FORMAT_ICON[v] }; }), onChange: function (v) { f.format = v; } }));
       s1.appendChild(h('p', { class: 'tf-help', style: 'margin:6px 4px 0', text: video ? 'Video clips are cut together in the order you picked.' : 'Photos go in the order you picked.' }));
       ctl.body.appendChild(s1);
-      var s2 = sheetSection('Anything to say about it?');
-      s2.appendChild(K.textField({ suggest: S.data.contextIdeas || [], label: 'What it’s about (optional)', multiline: true, maxlength: 600, onInput: function (v) { f.note = v; } }));
+      var s2 = sheetSection('Your idea for it');
+      s2.appendChild(K.textField({ suggest: S.data.contextIdeas || [], label: 'What it’s about, in your words (optional)', multiline: true, maxlength: 600, onInput: function (v) { f.note = v; } }));
+      s2.appendChild(h('div', { style: 'margin-top:10px' }, K.textField({ label: 'Anyone to tag or mention? (optional)', help: 'Like @thegallery or a friend’s name.', maxlength: 200, onInput: function (v) { f.tags = v; } })));
       ctl.body.appendChild(s2);
-      var go = btn('filled', 'Draft the post', { icon: 'auto_awesome', lg: true, block: true });
+      ctl.body.appendChild(h('p', { class: 'tf-help', 'data-full': '1', style: 'margin:8px 4px 0', text: 'You get the wording polished, hashtags, and two other ways to say it to pick from. Nothing goes out until you OK it and pick a time.' }));
+      var go = btn('filled', 'Suggest the wording', { icon: 'auto_awesome', lg: true, block: true, bare: false });
       go.addEventListener('click', function () {
         K.setBusy(go, true);
-        api('makePost', { ids: ids, format: f.format, note: f.note }).then(function (r) {
+        api('makePost', { ids: ids, format: f.format, note: f.note, tags: f.tags || '' }).then(function (r) {
           S.pick = null; S.contentTab = 'review';
           return refresh().then(function () { return r; });
         }).then(function (r) { K.haptic('success'); render(); ctl.close(); toast(r.waiting ? 'Saved. It’ll be drafted once drafts are switched on.' : 'Drafting it now. It’ll come to Review for you.'); })
