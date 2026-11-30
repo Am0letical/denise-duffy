@@ -8340,7 +8340,8 @@ function tideTalk(env, t) {
     t.need(['admin', 'artist']);
     var words = agreeWords(topic(id));
     if (!words) t.fail('This one is staying on the PC.');
-    return { text: words, nogo: env.agree.nogo(words) };
+    var w = env.agree.clean ? env.agree.clean(words) : words; if (!w) t.fail('This one is staying on the PC: it couldn’t be cleaned just now.');
+    return { text: w, nogo: env.agree.nogo(words) };
   }
   /** She agreed: `words` is what she was shown, and it must be exactly what would go. */
   function topicAgree(id, words) {
@@ -8348,7 +8349,8 @@ function tideTalk(env, t) {
     env.lock(function () {
       var w = agreeWords(topic(id));
       if (!w) t.fail('This one is staying on the PC.');
-      if (String(words) !== w) t.fail('That isn’t what you were shown. Open it again.');
+      if (env.agree.clean) w = env.agree.clean(w);
+      if (!w || String(words) !== w) t.fail('That isn’t what you were shown. Open it again.');
       env.table('topics').update(id, { aiStatus: 'Working', aiRoute: 'local', aiClaimed: t.nowIso(), aiTries: 0, aiNote: '', aiWhy: '' });
     });
     env.agree.talk(id, String(words));
@@ -9471,6 +9473,9 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-11-30-your-choices', on: '2026-11-30', to: 'artist', icon: 'lock', title: 'New choices for Haliya Sol, all yours',
+    say: 'Haliya Sol has some new choices for you, and nothing changes until you pick. She can do bigger things for you, like posting, publishing or paying, but only when you ask, or after she says “I’m going to … Is that OK?” and you say yes. You choose what the home computer learns from you, with your private and health writing as a separate choice. And there’s a switch, off unless you turn it on, to have your health and private writing answered from outside the house, one thing at a time: you see exactly what would go and tap Send this or Keep it at home. The same switch now decides it everywhere: in Ask, in your talks and in Turn into, something that stays at home is only offered to send with it on, with names, contacts and numbers taken out first.',
+    steps: ['Open Haliya Sol. The first time, a card shows the new choices: tap one answer for each, then Done.', 'Change your mind any time: her ••• › Your choices.', 'Health and private writing answered from outside the house: tap Read about it, then Turn it on. Turn it off there with one tap.', 'When something private could go, you’ll see exactly what: tap Send this or Keep it at home.', 'In Ask, a talk or Turn into, tap the button under something that stayed home to see exactly what would go.'], go: { view: 'home', tip: 'Tap Haliya Sol, the round button at the side.' } },
   { id: '2026-11-30-haliya-sol', on: '2026-11-30', to: 'artist', icon: 'dark_mode', title: 'Haliya Sol has a face',
     say: 'Your helper is now a crescent-moon goddess in dusk lilac, painted in soft watercolour and ink. She breathes and her stars twinkle, opens her eye when you talk, swirls ink while she thinks, and sends a ripple across the sea when something’s done. You can shape how she talks, too: calmer or more playful, briefer or chattier, plainer or more poetic, with words she loves and words she never says. Tell her in the chat as well, and tap Keep it if you like the change.',
     steps: ['Tap Haliya Sol, then the three dots at the top.', 'Tap Its personality.', 'Move the sliders and watch her sample line change, then tap Keep this.', 'How it has grown shows each change you’ve kept.'] },
@@ -12392,18 +12397,37 @@ function tideNoteTurn(env, t) {
     }[kind];
   }
 
-  function noteSuggest(id) {
+  function turnCtx(n) { return { row: { createdBy: n.createdBy, owner: n.owner, private: n.private === true }, words: words(n), goals: goals(), milestones: milestones(), series: t.allSeries(), pages: X.PAGES, categories: T_EXP(), today: env.today(), artist: env.brand.artistName }; }
+  /** Her note stayed home, and her "health and private" switch is on: exactly what would go, cleaned (AI gates 8 and 13). */
+  function noteAgreeText(id) {
+    t.need(['admin', 'artist']);
+    var n = t.notebook().get(id), c = turnCtx(n), raw = env.agree && env.agree.turnText ? env.agree.turnText(c) : '';
+    if (!raw || !env.agree.may(c.row, raw)) fail('This one is staying on the PC.');
+    var w = env.agree.clean(raw); if (!w) fail('This one is staying on the PC: it couldn’t be cleaned just now.');
+    return { text: w, nogo: env.agree.nogo(raw) };
+  }
+  /** She tapped Send this: only the words she was shown go, and the suggestions come back as usual. */
+  function noteAgree(id, shown) {
+    t.need(['admin', 'artist']);
+    var n = t.notebook().get(id), c = turnCtx(n), raw = env.agree && env.agree.turnText ? env.agree.turnText(c) : '';
+    if (!raw || !env.agree.may(c.row, raw)) fail('This one is staying on the PC.');
+    var w = env.agree.clean(raw); if (!w || String(shown) !== w) fail('That isn’t what you were shown. Open it again.');
+    return noteSuggest(id, w);
+  }
+  function noteSuggest(id, agreed) {
     t.need(['admin', 'artist']);
     var n = t.notebook().get(id), by = 'tide book', got = [];
     if (env.noteSuggestAi) {
       try {
-        var ai = env.noteSuggestAi({ row: { createdBy: n.createdBy, owner: n.owner, private: n.private === true }, words: words(n), goals: goals(), milestones: milestones(), series: t.allSeries(), pages: X.PAGES, categories: T_EXP(), today: env.today(), artist: env.brand.artistName });
+        var ai = env.noteSuggestAi(turnCtx(n), typeof agreed === 'string' ? agreed : undefined);
         if (ai && ai.length) { got = ai.map(clean).filter(Boolean); if (got.length) by = 'quick'; }
       } catch (e) { got = []; }
     }
     // Tide Book's own reading fills in, so there's always something sensible
     rules(n).map(clean).filter(Boolean).forEach(function (s) { if (!got.some(function (x) { return x.kind === s.kind; })) got.push(s); });
-    return { suggestions: got.slice(0, 4), by: by, made: list(n.madeInto),
+    // stayed home and hers to send, if she chooses (only the flag here: the words are cleaned when she asks to see them)
+    var offer = by !== 'quick' && typeof agreed !== 'string' && !!(env.agree && env.agree.turnText && env.agree.may({ createdBy: n.createdBy, owner: n.owner, private: n.private === true }, words(n)));
+    return { suggestions: got.slice(0, 4), by: by, agree: offer, made: list(n.madeInto),
       options: { goals: goals(), milestones: milestones(), series: t.allSeries(), pages: X.PAGES.map(function (p) { return { value: p[0], label: p[1] }; }), categories: T_EXP() } };
   }
 
@@ -12459,7 +12483,7 @@ function tideNoteTurn(env, t) {
     t.notebook().markMade(id, made);
     return made;
   }
-  return { api: { noteSuggest: noteSuggest, noteMake: noteMake }, rules: rules };
+  return { api: { noteSuggest: function (id) { return noteSuggest(id); }, noteMake: noteMake, noteAgreeText: noteAgreeText, noteAgree: noteAgree }, rules: rules };
 }
 
 </script>
@@ -16631,11 +16655,12 @@ var Kit = (function () {
     var pc = ADMIN ? 'your PC' : adminName() + '’s PC', box = h('div', { class: 'consent-list', 'data-full': '1' });   // data-full: every word shows (nothing here may be shortened)
     [['learn', 'Learn from my private writing', 'The AI on ' + pc + ' can learn from your private notes, talks, questions and Chat to help you better in Tide Book. It stays on that PC and is only used for your own private work.'],
       ['health', 'Learn from health-related writing', 'The same, for writing we spot as being about health. We can miss some, and it would then count as your other private writing.'],
-      ['claude', 'Ask Claude when the PC’s AI is stuck', 'When it’s stuck, or a question needs up-to-date facts, your private text is sent to Claude, an outside AI service, with names and contact details removed first. The removal can miss things, and what you wrote about may still point to you. We try to stop anything about health being sent, but the check can miss things. Photos aren’t sent. If something stays at home, you can still choose to send that one, after seeing exactly what would go.' + (ADMIN ? '' : ' If this is on, ' + adminName() + ' can see how many times a day something was sent or held back, and from which part of Tide Book. Never the words, or why.')]
+      ['claude', 'Ask Claude when the PC’s AI is stuck', 'When it’s stuck, or a question needs up-to-date facts, your private text is sent to Claude, an outside AI service, with names and contact details removed first. The removal can miss things, and what you wrote about may still point to you. We try to stop anything about health being sent, but the check can miss things. Photos aren’t sent.' + (ADMIN ? ' If something stays at home, you can still choose to send that one, after seeing exactly what would go.' : ' Something that stays at home can go one thing at a time only if you turn on “health and private” in your helper’s Your choices.') + (ADMIN ? '' : ' If this is on, ' + adminName() + ' can see how many times a day something was sent or held back, and from which part of Tide Book. Never the words, or why.')]
     ].forEach(function (x) {
       box.appendChild(h('div', { class: 'switch-row', style: 'align-items:flex-start;padding:10px 0' }, h('div', {}, h('div', { class: 'title-m', text: x[1] }), h('div', { class: 'body-m', text: x[2] })),
         K.switchBtn({ checked: f[x[0]] === true, label: x[1], onChange: function (v) { f[x[0]] = v; if (onChange) onChange(); } })));
     });
+    if (!ADMIN) box.appendChild(note('What stays at home (anything about health, your No go words, or everything with the switch above off) can go to Claude only if you turn on “health and private” in your helper’s ••• › Your choices. Then it goes one thing at a time: you see exactly what would go, with names, contacts and numbers taken out, and tap Send this or Keep it at home.', 'lock'));
     box.appendChild(note('This doesn’t cover Chat. What you write in Chat is usually sent to Claude as you wrote it, whatever you choose here.', 'chat'));
     return box;
   }
@@ -16646,12 +16671,12 @@ var Kit = (function () {
       ctl.body.appendChild(box);
       load().then(function (x) {
         box.textContent = '';
-        box.append(h('p', { class: 'body-l', style: 'margin:0 0 10px', text: 'It stays at home unless you agree. Claude is an outside AI service. It would get exactly this, with any names or health details left in:' }),
+        box.append(h('p', { class: 'body-l', style: 'margin:0 0 10px', text: ADMIN ? 'It stays at home unless you agree. Claude is an outside AI service. It would get exactly this, with any names or health details left in:' : 'This is private, so it stays home unless you say. Claude is an outside AI. Names, contacts and numbers are taken out, but it can still be about you, so it isn’t anonymous. This is exactly what would go:' }),
           h('div', { class: 'card pad agree-words', style: 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto', tabindex: '0', text: x.text }),
           x.nogo && x.nogo.length ? h('p', { class: 'body-l', style: 'margin:10px 0 0;font-weight:600', text: 'From your No go list, it mentions: ' + x.nogo.map(function (n) { return '“' + n + '”'; }).join(', ') + '.' }) : '',
           h('p', { class: 'body-l', style: 'margin:10px 0 0', text: also }),
           h('p', { class: 'body-l', style: 'margin:10px 0 0', text: 'This is for this one only. Nothing is learnt from it. If it’s about someone else, check they’re OK with it.' }));
-        var yes = btn('tonal', 'Agree and send', { icon: 'send', lg: true, block: true, onclick: function () {
+        var yes = btn('tonal', ADMIN ? 'Agree and send' : 'Send this', { icon: 'send', lg: true, block: true, onclick: function () {
           K.setBusy(yes, true);
           send(x.text).then(function (r) { ctl.close(); return r; }).catch(function (e) { K.setBusy(yes, false); fail(e); });
         } });
@@ -16793,7 +16818,7 @@ var Kit = (function () {
       go: function (id) { go(id); return new Promise(function (r) { setTimeout(r, 420); }); }, view: function () { return (NAV_ALL.filter(function (n) { return n[0] === S.view; })[0] || [0, 'Settings'])[1]; },
       hidden: function () { return !!(document.querySelector('.dialog-wrap') || (K.openSheets && K.openSheets())); }, blocked: function () { return privateView() && (S.view !== 'notes' || isLocked()); },
       priv: function () { return S.view === 'notes' && !isLocked(); }, inside: function (el) { return !el.closest('.sheet, .dialog, [role=dialog]'); }, toOthers: function (el) { return !!el.closest('[aria-label="Suggestions and problems"]'); }, leaves: /^(turn (it )?into|make it|copy|share|print|export|download)\b/i,
-      only: /\b(ask claude|agree|i consent|allow claude|send to claude|checked? online|learn from|open it for good|forgotten it)\b/i,
+      only: /\b(ask claude|agree|i consent|allow claude|send to claude|send this|keep it at home|checked? online|learn from|open it for good|forgotten it)\b/i,
       skip: function () { var a = PRIVATE_AREA.replace(', .tf, textarea, input', ''); return S.view === 'notes' ? a.replace('[class*="nt-"], ', '') : a; },
       used: function (kind) { if (window.UsageWatch && UsageWatch.on && HELPER_USED[kind]) UsageWatch.note(HELPER_USED[kind]); },
       // a notepad from the helper (Denise, RP-0016): a new note to write, draw and add photos on, kept in her Notes, which the helper can read at home
@@ -19218,7 +19243,7 @@ var Kit = (function () {
   function openTurnInto(noteId, onMade) {
     K.sheet({ title: 'Turn into…', tall: true, build: function (ctl) {
       ctl.body.appendChild(h('div', { class: 'nt-turn-wait' }, h('span', { class: 'mn-dots' }, h('i'), h('i'), h('i')), h('span', { text: 'Reading your note…' })));
-      api('noteSuggest', noteId).then(function (r) {
+      var paint = function (r) {
         ctl.body.textContent = '';
         ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 2px 10px;color:var(--on-surface-variant)', text: 'Your note stays as it is. Pick what it should become: you’ll check the details before anything’s made.' }));
         (r.suggestions || []).forEach(function (s, i) {
@@ -19235,7 +19260,13 @@ var Kit = (function () {
         ctl.body.append(h('div', { class: 'label-m', style: 'margin:14px 2px 2px', text: 'Or something else' }), others);
         if ((r.made || []).length) ctl.body.append(h('div', { class: 'label-m', style: 'margin:16px 2px 6px', text: 'Already made from this note' }),
           h('div', {}, r.made.map(function (m) { return h('button', { type: 'button', class: 'nt-madechip press soft', onclick: function () { ctl.close(); openMade(m); } }, icon(TURN_ICONS[m.kind] || 'auto_awesome'), h('span', { text: m.label })); })));
-      }).catch(function (e) { ctl.close(); fail(e); });
+        // her note stayed home; with her "health and private" switch on she may send this one, after seeing exactly what would go
+        if (r.agree) ctl.body.appendChild(btn('text', 'Ask Claude instead?', { icon: 'travel_explore', onclick: function () {
+          openAgreeOne(function () { return api('noteAgreeText', noteId); }, 'Only that is sent, with Tide Book’s own plain instructions. Nothing is learnt from it.',
+            function (words) { return api('noteAgree', noteId, words).then(function (r2) { paint(r2); }); });
+        } }));
+      };
+      api('noteSuggest', noteId).then(paint).catch(function (e) { ctl.close(); fail(e); });
     } });
   }
   /** The details for what she picked: filled in from the note; anything missing asked first, with answers to tap. */
