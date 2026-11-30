@@ -2724,7 +2724,7 @@ var TIDE_SCHEMAS = {
       ['adTries', 'Ad tries', 'number'], ['adAt', 'Ad researched', 'date'], ['adConfirmedAt', 'Ad confirmed', 'date'], ['adStarted', 'Ad started', 'date'],
       ['adFinished', 'Ad finished', 'date'], ['adMeta', 'Ad in Meta', 'json'], ['adNeedsOk', 'Ad needs OK', 'bool'], ['adOkBy', 'Ad OK by', 'text'],
       ['deleted', 'Removed', 'bool'], ['prevStatus', 'Status before', 'text'], ['resumeOn', 'Parked until', 'day'], ['remindedAt', 'Reminded', 'date'], ['notInterested', 'Not interested', 'bool'],
-      ['updated', 'Updated', 'date']
+      ['repostOf', 'New version of', 'text'], ['updated', 'Updated', 'date']
     ]
   },
   rounds: {
@@ -6162,7 +6162,7 @@ function tideContent(env, t) {
         postedAt: c.postedAt || '', postError: c.postError || '',
         artistDecision: c.artistDecision || '', adminDecision: c.adminDecision || '', needs: approversFor(c), clash: clashOf(c),
         rejectedBy: c.rejectedBy || '', rejectReason: c.rejectReason || '', decided: c.decided || '', remindAt: c.remindAt || '', source: c.source || '',
-        altCaptions: t.list(c.altCaptions), mention: c.mention || '', own: c.own === true
+        altCaptions: t.list(c.altCaptions), mention: c.mention || '', own: c.own === true, repostOf: c.repostOf || ''
       };
     }).reverse();
     var rounds = t.rows('rounds').filter(function (r) { return r.stage !== 'Empty' && r.stage !== 'Uploading'; }).map(function (r) {
@@ -6757,7 +6757,9 @@ function tideBiz(env, t) {
  *   Posting       Straight to the Facebook Page and its Instagram account (TGS's net_meta), when switched on.
  *                 Off by default, then a dry run, then live.
  *   Results       Views, reach and likes pulled daily; the best and worst posts are fed to the studio, and
- *                 the best hours to the slots (TGS's analytics and tuner).
+ *                 the best hours to the slots (TGS's analytics and tuner). Each reel also goes to Dev HQ's
+ *                 /video/results (env.videoResult), which compares it with her own usual, watch time first;
+ *                 above or below it offers "Make a new version" (a fresh first line, her OK, never the same post).
  *   To do         Things only a person can do, worked out from the current state (TGS's todo page).
  *
  * Plain JavaScript, shared with the demo. Google-only parts (Meta, ntfy, Drive sharing) are in Publish.gs and
@@ -7080,11 +7082,52 @@ function tidePublish(env, t) {
         try { var s = env.publisher.stats(net, targets[net].id, c.format); out.byNetwork[net] = s; out.views += s.views || 0; out.likes += s.likes || 0; } catch (e) { /* try again tomorrow */ }
       });
       out.final = ageH >= P.RESULT_HOURS;
+      var vs = vsUsual(c, out);
+      if (vs) { out.compare = vs.compare; if (vs.suggest) out.suggest = vs.suggest; }
       env.table('content').update(c.id, { stats: out });
+      if (out.final && out.suggest) push('artist', 'How “' + (c.title || 'your reel') + '” did', out.suggest.say);
       n++;
     });
     learnSlots();
     return n;
+  }
+  function firstLine(s) { return String(s || '').split(/\r?\n/)[0].trim().slice(0, 160); }
+  /** A reel against her own usual (Dev HQ's /video/results: her baseline per network at the same age, watch time first).
+   *  Only reels, only when Dev HQ is there. → { compare: { network: {verdict, by, say} }, suggest? } or null. */
+  function vsUsual(c, out) {
+    if (c.format !== 'Reel' || !env.videoResult) return null;
+    var compare = {}, best = null;
+    Object.keys(out.byNetwork || {}).forEach(function (net) {
+      var s = out.byNetwork[net] || {}, r = null, hook = firstLine(c.caption);
+      try { r = env.videoResult({ video: c.id + '-' + net, platform: net, ageHours: out.ageHours, views: Number(s.views) || 0, watchSec: s.watchSec, likes: Number(s.likes) || 0, hook: hook || undefined }); } catch (e) { r = null; }
+      if (!r || !r.compare || !r.compare.verdict) return;
+      compare[net] = { verdict: r.compare.verdict, by: r.compare.by == null ? null : r.compare.by, say: String(r.compare.say || '').slice(0, 200) };
+      if (r.suggest && (!best || Math.abs(Number(r.compare.by) || 0) > Math.abs(Number(best.by) || 0)))
+        best = { kind: 'repost-with-change', verdict: r.compare.verdict, by: r.compare.by == null ? null : r.compare.by, network: net, say: String(r.suggest.say || '').slice(0, 300) };
+    });
+    return Object.keys(compare).length ? { compare: compare, suggest: best } : null;
+  }
+  /** "Make a new version" (attention and retention, lesson 4): a draft of a posted reel with a fresh first line, for her
+   *  OK like any post. The studio rewrites the hook when it's on; otherwise it waits in Review for her own new first line. */
+  function repostWithChange(id) {
+    var role = t.need(['admin', 'artist']);
+    return env.lock(function () {
+      var c = row(id);
+      if (!c || c.type !== 'Post' || c.status !== 'Posted') t.fail('Only a post that has gone out can be made again.');
+      var open = t.rows('content').filter(function (x) { return x.repostOf === id && !x.deleted && ['Planned', 'Drafting', 'Suggested', 'Revising', 'Redrafting', 'Approved', 'Scheduled'].indexOf(x.status) >= 0; })[0];
+      if (open) return { ok: true, id: open.id, already: true };
+      var sg = (c.stats || {}).suggest || {}, now = t.nowIso(), nid = env.nextId('CN', 4), studio = !!(env.features && env.features.studio);
+      var note = 'Make a new version of a post that has already gone out' + (sg.verdict === 'above' ? ', which did better than usual' : sg.verdict === 'below' ? ', which did less well than usual' : '') +
+        '. Change the first line (the hook): try a question the video answers by the end. Keep the rest where it works. It must not be the same post again.';
+      env.table('content').append({ id: nid, created: now, type: 'Post', platform: c.platform || 'Instagram and Facebook', format: c.format, pillar: c.pillar || '',
+        title: t.text('Again: ' + (c.title || c.format), 70), caption: c.caption || '', hashtags: c.hashtags || '', onScreen: c.onScreen || '', plan: t.list(c.plan),
+        footageIds: t.list(c.footageIds), videoId: c.videoId || '', cta: c.cta || '', why: 'A new version of “' + (c.title || 'a post') + '” with a fresh first line.',
+        purpose: c.purpose || '', checks: t.list(c.checks), revisions: 0, feedback: studio ? [{ by: role, failed: [], note: note, at: now }] : [], nudges: [],
+        campaign: '', round: '', tries: 0, repostOf: id, status: studio ? 'Revising' : 'Suggested', artistDecision: '', adminDecision: '', rejectedBy: '', rejectReason: '',
+        source: 'Results', updated: now });
+      if (studio) env.requestStudio();
+      return { ok: true, id: nid, drafting: studio };
+    });
   }
   /** Best hours from judged posts; one slot keeps exploring an hour not yet tried (TGS's learned slots). */
   function learnSlots() {
@@ -7106,9 +7149,15 @@ function tidePublish(env, t) {
   function performance() {
     var judged = t.rows('content').filter(function (c) { return c.status === 'Posted' && c.stats && c.stats.final; })
       .sort(function (a, b) { return b.stats.views - a.stats.views; });
-    if (judged.length < 4) return null;
     function line(c) { return c.format + ', ' + (c.pillar || 'no pillar') + ': "' + c.title + '" (' + c.stats.views + ' views)'; }
-    return { best: judged.slice(0, 3).map(line), worst: judged.slice(-2).map(line) };
+    // against her own usual (Dev HQ, watch time first): what the reels above it opened with, and the ones below
+    function vs(v) {
+      return judged.filter(function (c) { var m = c.stats.compare || {}; return Object.keys(m).some(function (k) { return m[k] && m[k].verdict === v; }); }).slice(0, 3)
+        .map(function (c) { var f = firstLine(c.caption); return c.format + ': "' + c.title + '"' + (f ? ', opening with "' + f.slice(0, 100) + '"' : ''); });
+    }
+    var above = vs('above'), below = vs('below');
+    if (judged.length < 4 && !above.length && !below.length) return null;
+    return { best: judged.length >= 4 ? judged.slice(0, 3).map(line) : [], worst: judged.length >= 4 ? judged.slice(-2).map(line) : [], above: above, below: below };
   }
 
   // ------------------------------------------------------------------ to do (only a person can do these)
@@ -7296,9 +7345,9 @@ function tidePublish(env, t) {
       cancelSchedule: cancelSchedule, schedulePost: schedulePost, savePosting: savePosting,
       connectMeta: connectMeta, choosePage: choosePage, disconnectMeta: disconnectMeta, testBuzz: testBuzz,
       saveMetaApp: saveMetaApp, startMetaLogin: startMetaLogin, finishMetaLogin: finishMetaLogin, chooseAdAccount: chooseAdAccount, setupMyBuzz: setupMyBuzz,
-      setRest: setRest, setCover: setCover, planPost: planPost
+      setRest: setRest, setCover: setCover, planPost: planPost, repostWithChange: repostWithChange
     },
-    afterDraft: afterDraft, onApproved: onApproved, preflight: preflight, tick: tick, pullResults: pullResults,
+    afterDraft: afterDraft, onApproved: onApproved, preflight: preflight, tick: tick, pullResults: pullResults, vsUsual: vsUsual,
     performance: performance, edit: edit, snapshot: snapshot, push: push
   };
 }
@@ -9445,6 +9494,9 @@ var TIDE_GUIDE = [
   { id: 'g-posts', area: 'Social', to: 'all', icon: 'perm_media', title: 'Posts from your photos and clips',
     say: 'Add photos or video and Tide Book drafts posts in your voice. Nothing goes out until you’ve approved it.',
     steps: ['Tap “Add photos or video” on Home.', 'Open Posts › Review to read the drafts.', 'Approve, ask for changes, or pick a time to post.'], go: { view: 'content', state: { contentTab: 'review' }, tip: 'Your drafts to review.' } },
+  { id: 'g-reel-results', area: 'Social', to: 'all', icon: 'trending_up', title: 'How a reel did, and a new version',
+    say: 'Posted shows whether each reel did above, about or below your usual (watch time first). Make a new version drafts it again with a fresh first line for you to OK.',
+    steps: ['Open Social, then Approved and out.', 'Look under Posted for Above, About or Below your usual.', 'Tap Make a new version, then OK the draft in Review.'], go: { view: 'content', state: { contentTab: 'ready' }, tip: 'Your posted reels are under Posted.' } },
   { id: 'g-sale', area: 'Money', to: 'all', icon: 'point_of_sale', title: 'Record a sale',
     say: 'Sales at the centre, markets or anywhere else. Website sales are recorded for you.',
     steps: ['Open Money and tap Record a sale.', 'Say where and what. For an original, pick which one.'], go: { view: 'money', find: '.action', tip: 'Record a sale.' } },
@@ -9473,6 +9525,14 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-12-01-reels-vs-usual', on: '2026-12-01', to: 'artist', icon: 'trending_up', title: 'How each reel did, against your usual',
+    say: 'A day or two after a reel goes out, Posted shows whether it did above, about or below your usual: how long people kept watching first, then views, and only ever against your own reels. When one did well, or not so well, Make a new version gives you a draft with a fresh first line to OK. Never the same post again, and nothing goes out without you.',
+    steps: ['Open Social, then Approved and out.', 'Under Posted, a reel shows Above, About or Below your usual once there are a few to compare it with.', 'Tap Make a new version. A draft with a new first line comes to Review.', 'OK it, change it, or let it go, as with any post.'],
+    go: { view: 'content', state: { contentTab: 'ready' }, tip: 'Your posted reels are under Posted.' } },
+  { id: '2026-12-01-reels-vs-usual-admin', on: '2026-12-01', to: 'admin', icon: 'trending_up', title: 'Reel results go to Dev HQ, against Denise’s usual',
+    say: 'The daily results pull now sends each reel’s numbers (views, likes, average watch time where Meta gives it, and the public first line) to Dev HQ’s /video/results on this PC, which compares it with her own usual at the same age. Above or below it shows on the post with Make a new version, which drafts a fresh first line for her OK. The studio’s drafts now plan reels for watch time.',
+    steps: ['Nothing to set up: it uses Tide Book’s own key for Dev HQ, from this PC only.', 'It needs three earlier reels at about the same age before it compares; until then nothing shows.'],
+    go: { view: 'content', state: { contentTab: 'ready' }, tip: 'Posted reels show the comparison.' } },
   { id: '2026-11-30-haliya-everywhere', on: '2026-11-30', to: 'artist', icon: 'phone_iphone', title: 'Haliya Sol, everywhere',
     say: 'Haliya Sol made you a little video about what’s new: tap to hear her. And she can be an app of her own on your phone and computer now, for anything at all: the same Haliya Sol, in the same look, who talks the same way. What she remembers in Tide Book stays in Tide Book.',
     steps: ['Tap Play it again below to watch the video, then Show me how.', 'Tap Get Haliya Sol on this phone. A page opens.', 'Sign in there with the email you use for Tide Book. First time? Tap I’m new and choose a password.', 'In Chrome, tap ⋮ at the top right, then Install app (or Add to Home screen). On a computer, click the install icon at the end of the address bar.'],
@@ -12093,7 +12153,9 @@ function tideMentors(env, t) {
   }
   function snapshot(role) {
     var all = mentorRows(), month = env.today().slice(0, 7);
-    var spent = rows('mentormsgs').filter(function (x) { return String(x.created || '').slice(0, 7) === month; }).reduce(function (n, x) { return n + (Number(x.usd) || 0); }, 0);
+    // each message's month in her own time zone (created is UTC: early on the 1st in Sydney is still last month in UTC)
+    var monthOf = function (iso) { try { return iso && env.localDay ? String(env.localDay(iso)).slice(0, 7) : String(iso || '').slice(0, 7); } catch (e) { return ''; } };
+    var spent = rows('mentormsgs').filter(function (x) { return monthOf(x.created) === month; }).reduce(function (n, x) { return n + (Number(x.usd) || 0); }, 0);
     if (role !== 'artist') return { private: true, count: all.length, spentUsd: Math.round(spent * 100) / 100, on: engineOn() };
     return { private: false, on: engineOn(), why: env.mentorReady ? env.mentorWhy() : 'Not available here.', starters: M.STARTERS, mode: env.mentorMode ? env.mentorMode() : 'off', resets: env.mentorResets ? env.mentorResets() : '',
       list: all.map(clientMentor).sort(function (a, b) { return a.kind === 'chat' ? -1 : b.kind === 'chat' ? 1 : a.updated < b.updated ? 1 : -1; }) };
@@ -24297,7 +24359,28 @@ var Kit = (function () {
   function resultChips(c) {
     var s = c.stats;
     if (!s) return netList(c).length ? chip('Results tomorrow', 'outline', 'schedule') : chip('Posted by hand', 'outline', 'done_all');
-    return h('span', { class: 'row', style: 'gap:6px' }, chip(K.money(s.views).replace('$', '') + ' views', 'plain', 'visibility'), s.likes ? chip(s.likes + ' likes', 'plain', 'favorite') : null);
+    var sg = s.suggest;
+    return h('span', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, chip(K.money(s.views).replace('$', '') + ' views', 'plain', 'visibility'), s.likes ? chip(s.likes + ' likes', 'plain', 'favorite') : null,
+      usualChip(c), sg ? newVersionBtn(c) : null, sg && sg.say ? h('div', { class: 'li-sup', style: 'flex-basis:100%', text: sg.say }) : null);
+  }
+  /** Against her own usual (Dev HQ compares each reel, watch time first, views second). */
+  function usualChip(c) {
+    var m = (c.stats || {}).compare || {}, k = Object.keys(m).filter(function (n) { return m[n] && /^(above|about|below)$/.test(m[n].verdict); })[0];
+    if (!k) return null;
+    var v = m[k].verdict;
+    return chip(v === 'above' ? 'Above your usual' : v === 'below' ? 'Below your usual' : 'About your usual', 'plain', v === 'above' ? 'trending_up' : v === 'below' ? 'trending_down' : 'trending_flat');
+  }
+  /** A new version with a fresh first line: a draft for her OK, never the same post again. */
+  function newVersionBtn(c) {
+    var b = btn('tonal', 'Make a new version', { icon: 'replay', sm: true });
+    b.addEventListener('click', function () {
+      K.setBusy(b, true);
+      api('repostWithChange', c.id).then(function (r) { return refresh().then(function () { return r; }); }).then(function (r) {
+        K.haptic('success'); render();
+        toast(r && r.already ? 'There’s already a new version waiting in Review.' : r && r.drafting ? 'A new first line is being written. It’ll be in Review for you to OK.' : 'It’s in Review: change the first line, then OK it.');
+      }).catch(function (e) { K.setBusy(b, false); fail(e); });
+    });
+    return b;
   }
 
   function readyPosting(main, d) {
