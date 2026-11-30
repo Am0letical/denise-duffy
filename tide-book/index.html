@@ -9348,6 +9348,9 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-11-30-haliya-sol', on: '2026-11-30', to: 'artist', icon: 'dark_mode', title: 'Haliya Sol has a face',
+    say: 'Your helper is now a crescent-moon goddess in dusk lilac, painted in soft watercolour and ink. She breathes and her stars twinkle, opens her eye when you talk, swirls ink while she thinks, and sends a ripple across the sea when something’s done. You can shape how she talks, too: calmer or more playful, briefer or chattier, plainer or more poetic, with words she loves and words she never says. Tell her in the chat as well, and tap Keep it if you like the change.',
+    steps: ['Tap Haliya Sol, then the three dots at the top.', 'Tap Its personality.', 'Move the sliders and watch her sample line change, then tap Keep this.', 'How it has grown shows each change you’ve kept.'] },
   { id: '2026-11-30-selling-in-person', on: '2026-11-30', to: 'all', icon: 'storefront', title: 'QR cards for the centre',
     say: 'A card to print for the Irukandji Shark and Ray Centre, with a code people can scan. It opens a welcome page on your website: thanks for visiting, your prints to order, and your mailing list. After they buy, they’re thanked for visiting. Anyone who joins shows in your Contacts. You can add other places later.',
     steps: ['Website › Selling in person.', 'Tap Print the card, and put it beside your prints.', 'To add another place, tap Add a place, then publish your website.'], go: { view: 'site', tip: 'Tap Selling in person.' } },
