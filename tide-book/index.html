@@ -9473,6 +9473,10 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-11-30-haliya-sol-anything', on: '2026-11-30', to: 'artist', icon: 'auto_awesome', title: 'Haliya Sol, for anything',
+    say: 'Chat with Haliya Sol about anything now, not just Tide Book: ideas, plans, writing, explaining things. Ask her to write something and she writes it in full, as a page you can copy, share or save as a PDF. Show her photos and files with the clip by the microphone. Ask her to make a picture or a short video: it follows your brand kit and the look of your own artworks, and if one drifts, tap Closer to my style. And share things to her from your phone: a photo, a link or some words, from any app. Anything personal stays at home; everyday things may get help from outside the house so the answer is better, and she says so when it does. Videos show what they cost and wait for your tap.',
+    steps: ['Open Haliya Sol and ask her anything, the way you would ask a friend.', 'Want something written? Ask for it: it comes as a page with Copy, Share and Save as PDF.', 'Tap the clip by the microphone to add a photo (camera or gallery) or a file, then ask about it.', 'Ask her to make a picture, or a short video: a video shows what it costs first, and you tap to go ahead.', 'From another app on your phone, tap Share, then Tide Book, then Ask Haliya Sol about it: she opens with it in the box. Nothing goes until you tap send. Saving to Inspiration is still there too.', 'What gets sent, and where: her ••• at the top.'],
+    go: { view: 'home', tip: 'Tap Haliya Sol, the round button at the side.' } },
   { id: '2026-11-30-your-choices', on: '2026-11-30', to: 'artist', icon: 'lock', title: 'New choices for Haliya Sol, all yours',
     say: 'Haliya Sol has some new choices for you, and nothing changes until you pick. She can do bigger things for you, like posting, publishing or paying, but only when you ask, or after she says “I’m going to … Is that OK?” and you say yes. You choose what the home computer learns from you, with your private and health writing as a separate choice. And there’s a switch, off unless you turn it on, to have your health and private writing answered from outside the house, one thing at a time: you see exactly what would go and tap Send this or Keep it at home. The same switch now decides it everywhere: in Ask, in your talks and in Turn into, something that stays at home is only offered to send with it on, with names, contacts and numbers taken out first.',
     steps: ['Open Haliya Sol. The first time, a card shows the new choices: tap one answer for each, then Done.', 'Change your mind any time: her ••• › Your choices.', 'Health and private writing answered from outside the house: tap Read about it, then Turn it on. Turn it off there with one tap.', 'When something private could go, you’ll see exactly what: tap Send this or Keep it at home.', 'In Ask, a talk or Turn into, tap the button under something that stayed home to see exactly what would go.'], go: { view: 'home', tip: 'Tap Haliya Sol, the round button at the side.' } },
@@ -16810,10 +16814,12 @@ var Kit = (function () {
   // ("Leave the cleaning behind the scenes alongside the Claude reach out"), and words put in a report to the admin are cleaned too.
   var HELPER_ABOUT = { home: 'the next step, what’s waiting, and quick starts', content: 'photos and videos to share, posts to check, and the posting plan', prints: 'artworks, prints, products, prices and stock', ideas: 'ideas, products being made, inspiration, and Ask', notes: 'the private notebook: it can be read and written in here', mentors: 'private chats', plan: 'goals, steps to tick off, and the calendar', site: 'the website and its editor', money: 'sales, expenses, orders and the books', hub: 'contacts and lists', settings: 'settings and how-to' };
   var HELPER_USED = { chat: 'Helper: chatting', guide: 'Helper: showing the way', create: 'Helper: writing', organise: 'Helper: changing things' };
+  // pictures and videos it makes are Google's (Dev HQ's media.js SENT_WORDS, word for word), for “What gets sent, and where”
+  var MEDIA_SENT = 'Pictures and videos you ask for are made by Google (the Gemini API, run from the USA and wherever Google keeps its computers). What goes: what you asked for, with names, contacts and numbers taken out first, and any photo you choose to use. A photo with a person in it only goes when you tap “Send it” for that photo. So it looks like your work and not generic AI, each request also takes a short description of your style (from your app’s look and your brand kit) and a few photos of your own work as style references (your paintings or makes, the ones you or your app picked); a style photo with a person in it never goes without your tap. Google keeps what was sent and made for up to 55 days to check for misuse (people at Google may look at anything it flags), and doesn’t use it to train its AI. It isn’t anonymous, and Australian privacy protections may not apply overseas. Everything made carries Google’s hidden SynthID watermark, so it can be shown to be made with AI: say so when you share it. Each video shows what it will cost and waits for your tap. Pictures don’t ask each time, and both count towards your monthly allowance.';
   function helperStart() {
     if (!window.Assistant || Assistant.ready || window.TIDE_DEMO) return;
     Assistant.start({ title: 'Tide Book', home: ADMIN ? '' : adminName(), url: 'assistant/', names: ['Wren', 'Marlow', 'Juno', 'Pearl'],
-      alsoSent: 'It can read, look through and write in your Notes to help you. That isn’t shown to ' + (ADMIN ? 'anyone' : adminName()) + ', and isn’t learnt from. It puts things from your Notes elsewhere in Tide Book only when you ask, and if it puts them in a report to ' + (ADMIN ? 'someone' : adminName()) + ', names and health are taken out first. It can’t see or use Chat, Ask or your email. This chat and what it remembers are kept with the same protection as your notes. If your private writing is locked, it lets go of what it read.',
+      alsoSent: 'It can read, look through and write in your Notes to help you. That isn’t shown to ' + (ADMIN ? 'anyone' : adminName()) + ', and isn’t learnt from. It puts things from your Notes elsewhere in Tide Book only when you ask, and if it puts them in a report to ' + (ADMIN ? 'someone' : adminName()) + ', names and health are taken out first. It can’t see or use Chat, Ask or your email. This chat and what it remembers are kept with the same protection as your notes. If your private writing is locked, it lets go of what it read. ' + MEDIA_SENT,
       places: function () { return NAV_ALL.concat([['settings', 'Settings', 'settings']]).map(function (n) { return { id: n[0], name: n[1], about: HELPER_ABOUT[n[0]] || '' }; }); },
       go: function (id) { go(id); return new Promise(function (r) { setTimeout(r, 420); }); }, view: function () { return (NAV_ALL.filter(function (n) { return n[0] === S.view; })[0] || [0, 'Settings'])[1]; },
       hidden: function () { return !!(document.querySelector('.dialog-wrap') || (K.openSheets && K.openSheets())); }, blocked: function () { return privateView() && (S.view !== 'notes' || isLocked()); },
@@ -25812,15 +25818,21 @@ var Kit = (function () {
       return Promise.all(r.files.map(function (f, i) { return fetch('shared/' + r.id + '/' + i).then(function (x) { return x.blob(); }).then(function (b) { return new File([b], f.name, { type: f.type }); }); }));
     });
   }
-  /** Shared from another app: save it as inspiration, photos for posts, or a note (a link can bring its photos and videos in). */
-  function shareChoice(text, link, files) {
-    var media = files.length, isDrop = /^https?:\/\//i.test(link || '');
-    K.sheet({ title: 'Save this as…', build: function (ctl) {
+  /** Shared from another app: talk it over with her helper (a new chat with it in the box), or save it as inspiration, photos for posts,
+   *  or a note (a link can bring its photos and videos in). A file that isn't a picture (a PDF, some writing) is for her helper or a note. */
+  function shareChoice(text, link, files, id) {
+    var pics = files.filter(function (f) { return /^(image|video)\//.test(f.type); }), media = pics.length, isDrop = /^https?:\/\//i.test(link || '');
+    K.sheet({ title: 'What would you like to do with it?', build: function (ctl) {
       var acts = h('div', { class: 'next-opts' });
-      function a(ic, label, fn) { acts.appendChild(h('button', { class: 'next-opt', type: 'button', onclick: function () { ctl.close(); setTimeout(fn, 280); } }, h('span', { class: 'next-opt-ic' }, icon(ic)), h('span', { class: 'grow' }, h('span', { class: 'next-opt-label', text: label })))); }
+      function a(ic, label, fn) { var b = h('button', { class: 'next-opt', type: 'button', onclick: function () { ctl.close(); setTimeout(fn, 280); } }, h('span', { class: 'next-opt-ic' }, icon(ic)), h('span', { class: 'grow' }, h('span', { class: 'next-opt-label', text: label }))); acts.appendChild(b); return b; }
+      if (id) {
+        var ask = a('forum', 'Ask your helper about it', function () { location.href = 'share-ask/' + id; });
+        ask.setAttribute('data-share', 'helper');
+        fetch('assistant/state').then(function (r) { return r.json(); }).then(function (s) { var n = s && s.profile && s.profile.name; if (n) ask.querySelector('.next-opt-label').textContent = 'Ask ' + n + ' about it'; }).catch(function () {});
+      }
       if (isDrop && !media) a('cloud_download', 'Bring in the photos from the link', function () { linkImport(link).then(function (got) { if (got && got.length) openAddFootage({ files: got }); }).catch(fail); });
       a('favorite', 'Inspiration', function () { S.noteFolder = '__inspo'; go('notes'); openInspo(null, { url: link, note: link ? '' : text, files: files.filter(function (f) { return /^image\//.test(f.type); }) }); });
-      if (media) a('perm_media', 'Photos for posts', function () { openAddFootage({ files: files }); });
+      if (media) a('perm_media', 'Photos for posts', function () { openAddFootage({ files: pics }); });
       a('sticky_note_2', 'A note', function () { openNote(null, { body: [text].filter(Boolean).join('\n') }); });
       ctl.body.appendChild(acts);
     } });
@@ -25848,7 +25860,7 @@ var Kit = (function () {
       })).then(function (files) {
         var text = [sh.title, sh.text, sh.url].filter(Boolean).join(' ');
         var link = (/(https?:\/\/[^\s<>"]+)/i.exec(text) || [])[1] || '';
-        shareChoice(text, link, files);
+        shareChoice(text, link, files, m[1]);
       });
     }).catch(function () { toast('Couldn’t pick up the share. Try again in a moment.'); });
     return true;
