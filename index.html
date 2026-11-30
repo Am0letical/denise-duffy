@@ -3368,7 +3368,22 @@ window.ART = {"footage-ocean": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
       '<div class="tx"><span class="lbl">' + (k === 'ocean' ? 'With Irukandji' : k === 'forest' ? 'New work' : k === 'skies' ? 'Coming soon' : k === 'gratitude' ? 'Soft moments' : 'Printed to order') + '</span><b>' + c.title + '</b><span class="ex lbl">Explore <i></i></span></div></a>' + tag(c.img) + '</div>';
   }
   function signup() {
-    return '<form class="signup" onsubmit="return false"><input type="email" placeholder="Your email" aria-label="Your email"><button type="button" data-act="join">Join →</button></form>';
+    return '<form class="signup" onsubmit="return false"><input type="email" placeholder="Your email" aria-label="Your email"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><button type="button" data-act="join">Join →</button></form>';
+  }
+  // the mailing list (Tide Book, RP-0018): into her Contacts, tagged with the place they came from (the centre's QR card, say)
+  function fromPlace() { var h = location.hash.replace(/^#\/?/, '').split('/'); if (h[0] === 'centre') return 'centre'; if (h[0] === 'visit' && h[1]) return h[1]; try { return sessionStorage.getItem('tb.from') || ''; } catch (e) { return ''; } }
+  function join(t) {
+    var f = t.closest('form'), em = f && f.querySelector('input[type=email]'), hp = f && f.querySelector('input[name=website]');
+    var v = em ? em.value.trim() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)) { toast('Pop in your email address first.'); if (em) em.focus(); return; }
+    if (!SHOPC || !SHOPC.url) { toast('On the live site this joins the newsletter.'); return; }
+    t.disabled = true;
+    shopCall('join', { email: v, from: fromPlace(), website: hp ? hp.value : '' }).then(function (r) {
+      t.disabled = false;
+      if (r && r.error) { toast(r.error); return; }
+      if (em) em.value = '';
+      toast('You’re on the list. Thank you!');
+    }).catch(function () { t.disabled = false; toast('That didn’t go through. Try again in a moment.'); });
   }
   // the one-tap buttons (Link, Apple Pay, Google Pay), shown first wherever something can be bought
   function expressBtns(hidden) {
@@ -3385,6 +3400,12 @@ window.ART = {"footage-ocean": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
   }
 
   // ---------- pages ----------
+  function placeOf(slug) { return ((REAL && REAL.places) || []).filter(function (p) { return p.slug === slug; })[0] || null; }
+  function thanksFrom() {
+    var f = ''; try { f = sessionStorage.getItem('tb.from') || ''; } catch (e) {}
+    var name = f === 'centre' ? 'the centre' : (placeOf(f) || {}).name;
+    return name ? '<p class="lead" style="max-width:560px">And thank you for visiting ' + escHtml(name) + '. I hope your print brings a little of it home.</p>' : '';
+  }
   function thanks(sid) {
     if (!SHOPC || !SHOPC.url || !sid) return;
     var tries = 0;
@@ -3423,7 +3444,7 @@ window.ART = {"footage-ocean": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
     },
     thanks: function () {
       return '<div class="page wrap" style="min-height:60vh"><div class="crumbs"><a href="#/">Home</a> · Thank you</div><h1 class="ptitle reveal">Thank <span class="it" style="color:var(--pink-deep)">you</span></h1>' +
-        '<p class="lead" style="max-width:560px">Your order is in. Denise will be in touch when it’s on its way, with how to follow it.</p><p id="thanksRef" class="lbl" style="opacity:.75">Checking your order…</p>' +
+        '<p class="lead" style="max-width:560px">Your order is in. Denise will be in touch when it’s on its way, with how to follow it.</p>' + thanksFrom() + '<p id="thanksRef" class="lbl" style="opacity:.75">Checking your order…</p>' +
         '<p style="margin-top:24px"><a class="chipbtn" href="#/gallery">Wander the gallery +</a></p></div>';
     },
     home: function () {
@@ -3583,6 +3604,13 @@ window.ART = {"footage-ocean": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
         '<a class="chipbtn light" style="border:1px solid var(--night)" href="https://seashelter.org/donations-now/" target="_blank" rel="noopener">Give to them directly ↗</a></p>' +
         closing('Made with Irukandji', 'Take the <span class="it" style="color:var(--teal)">ocean</span> home', '20% of every marine print supports Sea Shelter.', function (a) { return a.sea; }) + '</div>';
     },
+    // another place that sells her work in person (set up in Tide Book): its QR card opens this
+    visit: function (slug) {
+      var p = placeOf(slug); if (!p) return views.home();
+      return '<div class="page wrap"><div class="crumbs">Welcome</div><h1 class="ptitle reveal">You met my work at <span class="it" style="color:var(--teal)">' + esc(p.name) + '</span></h1>' +
+        '<p class="plede reveal">' + (p.welcome ? esc(p.welcome) : 'Thank you for stopping by. Fell for a piece but couldn’t carry it home? Every print can be ordered here and posted to you.') + '</p>' +
+        '<p style="margin:26px 0" class="reveal"><a class="chipbtn" href="#/gallery">See all the prints +</a></p>' + signup() + '</div>';
+    },
     centre: function () {
       return '<div class="page wrap"><div class="crumbs">Welcome from the centre</div><h1 class="ptitle reveal">You met my work at <span class="it" style="color:var(--teal)">Irukandji</span></h1>' +
         '<p class="plede reveal">Thank you for stopping by. Fell for a piece but couldn’t carry it home? Every ocean print comes bigger and framed, delivered anywhere in Australia.</p>' +
@@ -3604,7 +3632,8 @@ window.ART = {"footage-ocean": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
     if (parts[0] === 'gallery') { if (!$('#main').innerHTML) paint(views.home()); return; }
     if (parts[0] === 'cart') { if (!$('#main').innerHTML) paint(views.home()); openCart(true); return; }
     if (parts[0] === 'thanks') { cart.length = 0; drawCart(); thanks(parts[1] || ''); }
-    var html = !h ? views.home() : parts[0] === 'c' ? views.collection(parts[1]) : parts[0] === 'a' ? views.artwork(parts[1], parts[2]) : parts[0] === 's' ? views.set(parts[1]) : views[parts[0]] ? views[parts[0]]() : views.home();
+    if (parts[0] === 'centre' || (parts[0] === 'visit' && parts[1])) try { sessionStorage.setItem('tb.from', parts[0] === 'centre' ? 'centre' : parts[1]); } catch (e) {}
+    var html = !h ? views.home() : parts[0] === 'visit' ? views.visit(parts[1]) : parts[0] === 'c' ? views.collection(parts[1]) : parts[0] === 'a' ? views.artwork(parts[1], parts[2]) : parts[0] === 's' ? views.set(parts[1]) : views[parts[0]] ? views[parts[0]]() : views.home();
     if (first || REDUCED) { paint(html); first = false; return; }
     var v = $('#veil'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go');
     setTimeout(function () { paint(html); }, 450);
@@ -3904,7 +3933,7 @@ window.ART = {"footage-ocean": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABA
     else if (act === 'code') { code = ($('#codeIn').value || '').trim().toUpperCase(); drawCart(); toast(REAL_SHOP ? (code === 'IRUKANDJI' ? 'Free postage on Denise’s own parcels.' : code ? 'Checking the code…' : 'Code cleared.') : code === 'IRUKANDJI' ? 'Free delivery applied.' : code ? 'That code isn’t set up in this prototype. Try IRUKANDJI.' : 'Code cleared.'); }
     else if (act === 'express') { if (REAL_SHOP) { openCart(true); toast('Choose where it’s going, then Check out: Apple Pay and Google Pay are on the next page.'); } else toast('On the live site, ' + t.dataset.via + ' fills in the address and card: one tap and it’s paid.'); }
     else if (act === 'checkout') { if (REAL_SHOP) checkout(t); else toast('On the live site this goes to the secure checkout.'); }
-    else if (act === 'join') toast('On the live site this joins the newsletter and sends the wallpaper.');
+    else if (act === 'join') join(t);
   });
   document.addEventListener('change', function (e) { var t = e.target.closest('input[data-act]'); if (!t) return; if (t.dataset.act === 'frame') state.frame = t.checked; if (t.dataset.act === 'gift') state.gift = t.checked; paintPrice(); });
   $('#cartBtn').addEventListener('click', function () { openCart(true); });

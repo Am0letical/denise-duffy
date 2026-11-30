@@ -299,6 +299,24 @@ button.card { border: 0; text-align: left; width: 100%; display: block; color: i
 .seg button[aria-checked="true"] { color: var(--on-surface); }
 .seg .n { font-weight: 400; opacity: 0.7; margin-left: 4px; }
 
+/* ---------- selling in person (RP-0018) ---------- */
+.place-qr { width: 168px; margin: 14px auto; background: #fff; border-radius: 12px; padding: 4px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+.place-qr svg { display: block; width: 100%; height: auto; }
+
+/* ---------- her brand kit (RP-0021) ---------- */
+.bk-swatches { display: grid; gap: 10px; }
+.bk-sw, .bk-add { display: flex; align-items: center; gap: 12px; }
+.bk-sw .grow { display: flex; flex-direction: column; }
+.bk-dot { width: 40px; height: 40px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+.bk-dot.sm { width: 18px; height: 18px; margin-right: 6px; display: inline-block; vertical-align: -4px; }
+.bk-pick { width: 48px; height: 48px; border: 0; padding: 0; background: none; flex: none; cursor: pointer; }
+.bk-mark { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bk-mark-img { width: 96px; height: 96px; object-fit: contain; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+.bk-strip { display: flex; flex: none; margin-right: 4px; }
+.bk-strip i { width: 14px; height: 28px; display: block; }
+.bk-strip i:first-child { border-radius: 7px 0 0 7px; }
+.bk-strip i:last-child { border-radius: 0 7px 7px 0; }
+
 /* ---------- her own post (RP-0017) ---------- */
 .own-post { display: grid; gap: 10px; margin-bottom: 16px; }
 .own-auto { padding: 4px 4px; }
@@ -2345,6 +2363,9 @@ var TIDE_SETTING_DEFAULTS = {
   calPlanMode: 'plan', calHours: '', calDayMax: 180, calTokens: '', calMoved: '', calNudged: '',  // the calendar (LogicCal.gs): plan her days or let her set them, her working hours, the most in a day, her phone links, what last moved
   // her email, linked read-only (LogicLink.gs): which things to pick out, where the last look got to, senders she's muted (scrambled)
   mailOn: '', mailLast: '', mailChecked: '', mailSeen: '[]', mailMore: false, mailMute: [], mailLoginState: '',
+  mailFrom: '', mailSent: '[]',   // sending from Tide Book (RP-0023): the address it goes from (the admin sets it), and the last few she sent
+  brandKit: '',   // her brand kit (RP-0021), as JSON
+  places: '[]',   // places that sell her work in person (RP-0018): each has a QR card to her website's welcome page for it
   bankRules: '{}',
   instaShop: '',           // her Instagram shop (LogicInsta.gs): the catalogue, what was sent, Meta's product ids          // the bank's lines (LogicBank.gs): where each payee went last time
   seriesExtra: ''           // series she added herself, each with a line about it (JSON): each becomes a page on her website
@@ -2542,7 +2563,9 @@ var TIDE_SCHEMAS = {
     columns: [
       ['id', 'ID', 'text'], ['created', 'Created', 'date'], ['name', 'Name', 'text'], ['makes', 'Makes', 'list'], ['defaultFor', 'Default for', 'list'],
       ['contact', 'Contact', 'text'], ['website', 'Website', 'text'], ['costNote', 'Rough cost', 'text'], ['leadTime', 'Lead time', 'text'],
-      ['notes', 'Notes', 'text'], ['deleted', 'Removed', 'bool'], ['updated', 'Updated', 'date']
+      ['notes', 'Notes', 'text'], ['deleted', 'Removed', 'bool'], ['updated', 'Updated', 'date'],
+      // her go-to suppliers (RP-0020): starred to the top of Suppliers, and the things she orders again, each with its link
+      ['goTo', 'Go-to', 'bool'], ['items', 'Orders again', 'json']
     ]
   },
   prints: {
@@ -3059,6 +3082,13 @@ function createTideLogic(env) {
     need(['admin', 'artist']);
     var full = checkImage(fullDataUrl), thumb = checkImage(thumbDataUrl);
     return env.lock(function () {
+      if (kind === 'brand') {     // her logo or mark, for the brand kit (RP-0021): one at a time, the old one replaced
+        var bk = brandKit(), bf = env.files.folder(['Brand']);
+        var mid = env.files.save(bf, 'Logo or mark', full), mt = env.files.save(bf, 'Logo or mark thumb', thumb);
+        bk.markId = mid; bk.markThumbId = mt; bk.updated = nowIso();
+        env.settings.set({ brandKit: JSON.stringify(bk) });
+        return { ok: true };
+      }
       if (kind === 'receipt') {
         var tx = find('ledger', id);
         var folder = env.files.folder(['Receipts', 'FY' + fyLabel(fyOf(tx.date))]);
@@ -3595,8 +3625,53 @@ if (env.workDone) env.workDone('publish');
     var lay = siteEditor.layerFor(which === 'draft' ? 'draft' : 'live');
     return { at: nowIso(), artworks: art.filter(function (a) { return a.products.length; }),
       keeps: art.filter(function (a) { return !a.products.length; }), edits: lay.edits, editFiles: lay.editFiles,
+      places: placeList().slice(1).map(function (p) { return { slug: p.slug, name: p.name, welcome: p.welcome || '' }; }),
       series: seriesInfo(), shop: { url: env.site && env.site.shopUrl ? env.site.shopUrl(which === 'draft') : '', countries: shop.COUNTRIES, auStates: shop.AU_STATES, needsState: shop.NEEDS_STATE,
         freeOverAU: shop.rates().freeOverAU } };
+  }
+
+  // ---------- selling in person (Denise, RP-0018): a QR card at each place that sells her work opens a welcome page on her website
+  // (thanks for visiting, the prints, the mailing list), the same cart and checkout, and a thank-you after buying. Sign-ups land
+  // in her Contacts on a list named for the place. The centre's page already exists on the website (#/centre); others get #/visit/<name>.
+  var CENTRE = { slug: 'centre', name: 'Irukandji Shark and Ray Centre', list: 'QR card at the centre', welcome: '', builtIn: true };
+  function placeList() {
+    var o = []; try { o = JSON.parse(env.settings.get().places || '[]') || []; } catch (e) { o = []; }
+    return [CENTRE].concat(list(o).filter(function (p) { return p && p.slug && p.slug !== 'centre'; }));
+  }
+  function savePlace(p) {
+    need(['admin', 'artist']);
+    p = p || {};
+    var name = text(p.name, 80); if (!name) fail('What’s the place called?');
+    var slug = String(p.slug || '') || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(slug)) fail('Give the place a name with some letters in it.');
+    if (slug === 'centre') fail('The centre is already there.');
+    return env.lock(function () {
+      var all = placeList().slice(1), was = all.filter(function (x) { return x.slug === slug; })[0];
+      if (!was && !p.slug && all.length >= 8) fail('Up to 8 places for now.');
+      var out = { slug: slug, name: name, welcome: text(p.welcome, 300), list: text(p.list, 40).replace(/,/g, ' ') || name.slice(0, 40) };
+      all = was ? all.map(function (x) { return x.slug === slug ? out : x; }) : all.concat([out]);
+      env.settings.set({ places: JSON.stringify(all) });
+      return { slug: slug };
+    });
+  }
+  function deletePlace(slug) {
+    need(['admin', 'artist']);
+    return env.lock(function () { env.settings.set({ places: JSON.stringify(placeList().slice(1).filter(function (x) { return x.slug !== String(slug); })) }); return { ok: true }; });
+  }
+  function placesSnapshot() {
+    var counts = {}; rows('contacts').forEach(function (c) { if (c.status === 'Active') list(c.lists).forEach(function (l) { counts[l] = (counts[l] || 0) + 1; }); });
+    return placeList().map(function (p) { return { slug: p.slug, name: p.name, welcome: p.welcome || '', list: p.list, builtIn: !!p.builtIn, joined: counts[p.list] || 0, path: p.builtIn ? '#/centre' : '#/visit/' + p.slug }; });
+  }
+  /** The website's sign-up box (public, through the shop's door): onto her mailing list, tagged with the place they came from. */
+  function siteJoin(q) {
+    q = q || {};
+    if (q.website) return { ok: true };            // a box people can't see, only robots fill in
+    var email = text(q.email, 200).toLowerCase().trim();
+    if (!/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[a-z]{2,}$/i.test(email)) fail('That email doesn’t look right. Check it and try again.');
+    var place = placeList().filter(function (p) { return p.slug === String(q.from || ''); })[0];
+    var r = hub.api.importContacts(email, place ? place.list : 'Newsletter', place ? 'Website, from ' + place.name + ' (QR card)' : 'Website sign-up');
+    if (r.added && publish.push) try { publish.push('artist', 'Someone joined your mailing list', place ? 'From ' + place.name + '.' : 'From your website.'); } catch (e) {}
+    return { ok: true };
   }
 
   // ---------- money
@@ -4125,7 +4200,8 @@ if (env.workDone) env.workDone('publish');
       },
       settings: s, gstRegistered: registered, limitedRuns: TIDE.LIMITED_RUNS === true, practice: env.practice === true,
       suppliers: supplierList().map(function (x) { return { id: x.id, name: x.name, makes: list(x.makes), defaultFor: list(x.defaultFor), contact: x.contact || '', website: x.website || '',
-        costNote: x.costNote || '', leadTime: x.leadTime || '', notes: x.notes || '' }; }),
+        costNote: x.costNote || '', leadTime: x.leadTime || '', notes: x.notes || '', goTo: x.goTo === true, items: list(x.items) }; }),
+      brandKit: brandKit(), brandFonts: BRAND_FONTS, places: placesSnapshot(),
       bizLists: { kinds: T.SUPPLY_KINDS, paces: T.PACES, askFirst: T.ASK_FIRST, weekdays: T.WEEKDAYS },
       usage: role === 'admin' ? usageList() : [], expenseIdeas: expenseIdeas(),
       plan: planState(), goals: goalSnapshot(), milestones: milestoneSnapshot(), ownDays: ownDays(env.user.role), printful: { linked: !!(env.printful && env.printful.linked()), store: env.printful && env.printful.linked() ? env.printful.store() : '' }, homeOrder: list(env.settings.get().homeOrder), homeMode: env.settings.get().homeMode === 'create' ? 'create' : 'finish', focusHide: (function () { try { return JSON.parse(env.settings.get().focusHide || '{}') || {}; } catch (e) { return {}; } })(), menuOrder: list(env.settings.get()[env.user.role === 'admin' ? 'menuOrderAdmin' : 'menuOrderArtist']),
@@ -4885,6 +4961,13 @@ if (env.workDone) env.workDone('publish');
 
   // ---------- the business setup: suppliers, money, how she likes to work. Everything else uses it as the default.
   function supplierList() { return rows('suppliers').filter(function (x) { return !x.deleted; }); }
+  /** A shop's address as she typed or pasted it: web addresses only (http or https), "www.x.com" made whole, anything else refused. */
+  function supplierLink(v) {
+    var u = text(v, 500).trim(); if (!u) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+    if (!/^https?:\/\/[^\s\/?#]+\.[^\s\/?#]+/i.test(u) || /\s/.test(u)) fail('That shop link doesn’t look like a web address. Copy it from the shop’s page.');
+    return u;
+  }
   function saveSupplier(id, p) {
     need(['admin', 'artist']);
     p = p || {};
@@ -4892,7 +4975,9 @@ if (env.workDone) env.workDone('publish');
     if (!name) fail('Give the supplier a name.');
     var makes = list(p.makes).filter(function (k) { return T.SUPPLY_KINDS.indexOf(k) >= 0; });
     var out = { name: name, makes: makes, defaultFor: list(p.defaultFor).filter(function (k) { return makes.indexOf(k) >= 0; }),
-      contact: text(p.contact, 160), website: text(p.website, 300), costNote: text(p.costNote, 200), leadTime: text(p.leadTime, 80), notes: text(p.notes, 1000), updated: nowIso() };
+      contact: text(p.contact, 160), website: supplierLink(p.website), costNote: text(p.costNote, 200), leadTime: text(p.leadTime, 80), notes: text(p.notes, 1000), updated: nowIso(),
+      goTo: p.goTo === true,
+      items: list(p.items).slice(0, 30).map(function (i) { i = i || {}; return { name: text(i.name, 80), url: supplierLink(i.url), note: text(i.note, 120) }; }).filter(function (i) { return i.name || i.url; }) };
     return env.lock(function () {
       // one default per kind: choosing this one moves the default from any other
       out.defaultFor.forEach(function (k) {
@@ -4922,9 +5007,48 @@ if (env.workDone) env.workDone('publish');
     return { ok: true };
   }
   /** The setup in plain words, for every AI job: the defaults to start from. */
+  // ---------- her brand kit (Denise, RP-0021): colours, type, her mark, voice, photo style, and what's a do or a don't. Kept in her
+  // words; every AI job is given it (setupContext, below), so suggestions, posts and products follow the look she chose.
+  var BRAND_FONTS = ['Lora', 'Fraunces', 'Playfair Display', 'Cormorant', 'Figtree', 'Nunito', 'Work Sans', 'Caveat'];
+  function brandKit() {
+    var k = {}; try { k = JSON.parse(env.settings.get().brandKit || '{}') || {}; } catch (e) { k = {}; }
+    return { colours: list(k.colours), headingFont: k.headingFont || '', bodyFont: k.bodyFont || '', markId: k.markId || '', markThumbId: k.markThumbId || '',
+      voice: list(k.voice), photoStyle: k.photoStyle || '', dos: list(k.dos), donts: list(k.donts), notes: k.notes || '', updated: k.updated || '' };
+  }
+  function saveBrandKit(p) {
+    need(['admin', 'artist']);
+    p = p || {};
+    function words(v, n, len) { return list(v).map(function (x) { return text(x, len); }).filter(String).slice(0, n); }
+    var colours = list(p.colours).slice(0, 10).map(function (c) {
+      c = c || {}; var hex = String(c.hex || '').trim();
+      if (!/^#[0-9a-f]{6}$/i.test(hex)) fail('A colour needs to be picked from the colour box.');
+      return { hex: hex.toUpperCase(), name: text(c.name, 40) };
+    });
+    function font(v) { v = text(v, 60); return v; }
+    return env.lock(function () {
+      var was = brandKit();
+      var out = { colours: colours, headingFont: font(p.headingFont), bodyFont: font(p.bodyFont), markId: was.markId, markThumbId: was.markThumbId,
+        voice: words(p.voice, 12, 40), photoStyle: text(p.photoStyle, 600), dos: words(p.dos, 12, 160), donts: words(p.donts, 12, 160), notes: text(p.notes, 1500), updated: nowIso() };
+      if (p.removeMark === true) { out.markId = ''; out.markThumbId = ''; }
+      env.settings.set({ brandKit: JSON.stringify(out) });
+      return brandKit();
+    });
+  }
+  function brandLines() {
+    var k = brandKit(), out = [];
+    if (k.colours.length) out.push('colours: ' + k.colours.map(function (c) { return (c.name ? c.name + ' ' : '') + c.hex; }).join(', '));
+    if (k.headingFont || k.bodyFont) out.push('type: ' + [k.headingFont ? k.headingFont + ' for headings' : '', k.bodyFont ? k.bodyFont + ' for words' : ''].filter(String).join(', '));
+    if (k.voice.length) out.push('it sounds: ' + k.voice.join(', '));
+    if (k.photoStyle) out.push('photos: ' + k.photoStyle);
+    if (k.dos.length) out.push('always: ' + k.dos.join('; '));
+    if (k.donts.length) out.push('never: ' + k.donts.join('; '));
+    if (k.notes) out.push('in her words: ' + k.notes);
+    return out.length ? 'Her brand kit (the look and feel she chose; follow it in everything made or suggested): ' + out.join('. ') + '.' : '';
+  }
   function setupContext() {
     var s = settings(), out = [], sup = supplierList();
     notInterestedLines().forEach(function (l) { out.push(l); });
+    var bl = brandLines(); if (bl) out.push(bl);
     if (sup.length) {
       out.push('Her suppliers. Use them for everything they make (her default first for each kind). Only suggest another supplier for a part or product none of hers makes, and then say plainly that none of hers make it:');
       sup.forEach(function (x) {
@@ -5351,7 +5475,7 @@ if (env.workDone) env.workDone('publish');
   var out = {
     // Everything the screens are allowed to call.
     api: {
-      getData: getData, getThumbs: getThumbs, uploadPhoto: uploadPhoto,
+      getData: getData, getThumbs: getThumbs, uploadPhoto: uploadPhoto, saveBrandKit: saveBrandKit, savePlace: savePlace, deletePlace: deletePlace,
       createIdea: createIdea, updateIdea: updateIdea, addToCalendar: addToCalendar, deleteIdea: deleteIdea, undoDelete: undoDelete, pauseIdea: pauseIdea, printfulStatus: printfulStatus, linkPrintful: linkPrintful, unlinkPrintful: unlinkPrintful,
       printfulSearch: printfulSearch, printfulProduct: printfulProduct, printfulPick: printfulPick, printfulShipping: printfulShipping, printfulSendArt: printfulSendArt,
       printfulMockups: printfulMockups, printfulMockupCheck: printfulMockupCheck, printfulSample: printfulSample, printfulConfirm: printfulConfirm, saveSupplier: saveSupplier, deleteSupplier: deleteSupplier, saveWorkPrefs: saveWorkPrefs, setPlanStep: setPlanStep, setPlanIdea: setPlanIdea, addGoal: addGoal, updateGoal: updateGoal, orderGoals: orderGoals, linkGoals: linkGoals, leaveGroup: leaveGroup, setStepDay: setStepDay, usageDone: usageDone, hideExpenseIdea: hideExpenseIdea, addMilestone: addMilestone, updateMilestone: updateMilestone, deleteMilestone: deleteMilestone, saveOwnDay: saveOwnDay, deleteOwnDay: deleteOwnDay, miniGoals: miniGoals, decideItem: decideItem, undoDecision: undoDecision, deleteGoal: deleteGoal, planGoal: planGoal, tickGoalStep: tickGoalStep, wakePausedNow: function (asOf) { need(['admin']); return wakePaused(asOf); },
@@ -5369,7 +5493,7 @@ if (env.workDone) env.workDone('publish');
     talk: talk, wakePaused: wakePaused, setupContext: setupContext, printfulFileDone: printfulFileDone, checkEmbeds: inspo.checkEmbeds,
     direction: direction,
     recordOnlineSales: recordOnlineSales,
-    siteData: siteData,
+    siteData: siteData, siteJoin: siteJoin,
     consentHit: consentHit,
     publishFeed: publishFeed,
     ads: ads,
@@ -9224,6 +9348,24 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-11-30-selling-in-person', on: '2026-11-30', to: 'all', icon: 'storefront', title: 'QR cards for the centre',
+    say: 'A card to print for the Irukandji Shark and Ray Centre, with a code people can scan. It opens a welcome page on your website: thanks for visiting, your prints to order, and your mailing list. After they buy, they’re thanked for visiting. Anyone who joins shows in your Contacts. You can add other places later.',
+    steps: ['Website › Selling in person.', 'Tap Print the card, and put it beside your prints.', 'To add another place, tap Add a place, then publish your website.'], go: { view: 'site', tip: 'Tap Selling in person.' } },
+  { id: '2026-11-30-send-email', on: '2026-11-30', to: 'artist', icon: 'send', title: 'Send email from Tide Book',
+    say: 'Write to people straight from Tide Book, with photos or files attached. It goes from your own address and is kept in your Sent, like any email. You switch it on once.',
+    steps: ['Settings › Email › Let Tide Book send email, then allow it on Google’s page.', 'Back in Tide Book: Settings › Email › Write an email.', 'Put who it’s to, your message, attach anything, and tap Send.'], go: { view: 'settings', tip: 'Tap Email.' } },
+  { id: '2026-11-30-send-email-admin', on: '2026-11-30', to: 'admin', icon: 'send', title: 'Email from her own address',
+    say: 'Denise can send email from Tide Book, with files attached. To send from her website address, Gmail needs to be able to send as it: the steps are in Settings › Email, under Sending from her website address. No password is ever typed into Tide Book.',
+    steps: ['Add the send permission to the Google sign-in setup.', 'In her Gmail, add her website address under Send mail as, and confirm it.', 'Type the address under Send from, save, then tap Check it.'], go: { view: 'settings', tip: 'Tap Email.' } },
+  { id: '2026-11-30-brand-kit', on: '2026-11-30', to: 'all', icon: 'palette', title: 'Your brand kit',
+    say: 'One place for how your business looks and sounds: your colours, fonts, your mark, the words for how it feels, your photo style, and what you’d always and never do. Tap Help me make it for a few questions with answers to tap, or Talk it through. Tide Book follows your kit in every suggestion, post and product.',
+    steps: ['Settings › My brand kit.', 'Tap Help me make it, and answer the five questions.', 'Change anything after, then Save my brand kit.'], go: { view: 'settings', tip: 'Tap My brand kit.' } },
+  { id: '2026-11-30-suppliers', on: '2026-11-30', to: 'all', icon: 'storefront', title: 'Your go-to suppliers',
+    say: 'Keep the shops you buy from in one place, your favourites starred at the top. Each one opens their shop with a tap, and you can list the things you order again, each with its own link. The order itself is placed on their shop, then Tide Book offers to record what you spent.',
+    steps: ['Home › Suppliers (or Settings › My suppliers).', 'Tap Add a supplier, paste their shop link, and switch on One of my go-to suppliers.', 'Add the things you order from them.', 'Next time, tap Order again, then Record it when you’re done.'], go: { view: 'home', tip: 'Tap Suppliers at the bottom of Home.' } },
+  { id: '2026-11-30-new-look', on: '2026-11-30', to: 'all', icon: 'palette', title: 'A new look to try',
+    say: 'Tide Book has a fresh coat: your colours, sunflower for where you are, a bar along the bottom that’s always there, Back at the top left, and long pages folded into short lists. Everything you had is still there. Keep it if you like it. If you don’t, tap Go back, say why, and you’re straight back to how it is now.',
+    steps: ['Tap Have a look on the card at the bottom of the screen.', 'Look around. Tap a heading on a long page to open it.', 'Tap Keep it if you like it, or Go back and say why.'], go: { view: 'home', tip: 'The card is at the bottom of the screen.' } },
   { id: '2026-11-29-own-post', on: '2026-11-29', to: 'all', icon: 'edit_note', title: 'Make your own post',
     say: 'Pick your photos or video, say your idea and who to tag, and the wording is polished for you, with hashtags and two other ways to say it. You choose, OK it, and pick a time, so posts go out spaced, not all at once. You can also switch off Tide Book suggesting posts from your footage.',
     steps: ['Social › Make my own post.', 'Tap your photos or clips, then Next. Tap Add for new ones.', 'Say your idea and who to tag, then Suggest the wording.', 'In To review, pick the wording you like, OK it, and pick a time.'], go: { view: 'content', tip: 'Tap Make my own post.' } },
@@ -13993,7 +14135,8 @@ var Kit = (function () {
     // she runs the business, so she has the books too
     : [['home', 'Home', 'home'], ['content', 'Social', 'perm_media'], ['prints', 'Art', 'palette'], ['ideas', 'Ideas', 'lightbulb'], ['notes', 'Notes', 'sticky_note_2'], ['mentors', 'Chat', 'forum'], ['plan', 'To do', 'checklist'], ['site', 'Website', 'language'], ['money', 'Money', 'account_balance_wallet']];
   var NAV = NAV_ALL.slice();
-  var NAV_MAIN = 6;   // places shown first, in her order; the rest sit under More
+  var NEXT_LOOK = document.documentElement.getAttribute('data-look') === 'next';   // "Try the new look" (pc-server/static/look-next.*)
+  var NAV_MAIN = NEXT_LOOK ? 4 : 6;   // places shown first, in her order; the rest sit under More (the new look: four, and a bar always showing)
   /** The menu in this person's order (anything new goes where it sits by default). */
   function navOrder() {
     var want = ((S.data && S.data.menuOrder) || []).filter(function (x) { return NAV_ALL.some(function (n) { return n[0] === x; }); });
@@ -14158,6 +14301,10 @@ var Kit = (function () {
         { duration: 320, easing: 'cubic-bezier(0.2, 0.9, 0.2, 1)' });
     }
   }
+
+  // the new look rearranges screens after they're drawn: where she is, and the way to any place (old look: nothing here)
+  if (NEXT_LOOK) window.TideApp = { go: function (v) { go(v); }, view: function () { return S.view; }, home: function () { return NAV_ALL[0][0]; },
+    art: function () { var p = S.data && coverPrint(); return p ? { id: p.id, title: p.title, thumb: p.thumbIds[0], src: S.thumbs[p.thumbIds[0]] || '' } : null; }, open: function (id) { openPrint(id); } };
 
   // ------------------------------------------------------------------ the Website tab: her website, to change by tapping it
   // The preview is her website with her draft on top (site/edits.js) and a small helper (site/edit-agent.js) that tells this
@@ -14614,6 +14761,185 @@ var Kit = (function () {
       if (P.busy && !again) setTimeout(function () { paintPortfolio(box, false); }, 5000);
     }).catch(function () {});
   }
+  /** A QR code for a web address (byte mode, error correction M, sizes 1 to 10), as rows of true/false. Written for Tide Book's
+   *  "Selling in person" cards (RP-0018), so nothing outside the app is needed or told the address. */
+  function qrMatrix(text) {
+    var data = [], i, j;
+    var utf = unescape(encodeURIComponent(String(text)));
+    for (i = 0; i < utf.length; i++) data.push(utf.charCodeAt(i));
+    // [total codewords, ec codewords per block, blocks] for level M, versions 1-10
+    var TABLE = [null, [26, 10, 1], [44, 16, 1], [70, 26, 1], [100, 18, 2], [134, 24, 2], [172, 16, 4], [196, 18, 4], [242, 22, 4], [292, 22, 5], [346, 26, 5]];
+    var ver = 0, cap = 0;
+    for (var v = 1; v <= 10; v++) { var dc = TABLE[v][0] - TABLE[v][1] * TABLE[v][2]; var cc = v < 10 ? 8 : 16; if (4 + cc + data.length * 8 <= dc * 8) { ver = v; cap = dc; break; } }
+    if (!ver) throw new Error('That address is too long for a code.');
+    var bits = [];
+    function put(val, n) { for (var k = n - 1; k >= 0; k--) bits.push((val >>> k) & 1); }
+    put(4, 4); put(data.length, ver < 10 ? 8 : 16); data.forEach(function (b) { put(b, 8); });
+    put(0, Math.min(4, cap * 8 - bits.length));
+    while (bits.length % 8) bits.push(0);
+    for (var pad = 0xEC; bits.length < cap * 8; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    var dataCw = []; for (i = 0; i < bits.length; i += 8) { var x = 0; for (j = 0; j < 8; j++) x = (x << 1) | bits[i + j]; dataCw.push(x); }
+    // Reed-Solomon over GF(256), polynomial 0x11D
+    function mul(a, b) { var z = 0; for (var k = 7; k >= 0; k--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((b >>> k) & 1) * a; } return z & 0xFF; }
+    var total = TABLE[ver][0], ecLen = TABLE[ver][1], nb = TABLE[ver][2];
+    var div = []; for (i = 0; i < ecLen - 1; i++) div.push(0); div.push(1);
+    for (var root = 1, i = 0; i < ecLen; i++) { for (j = 0; j < ecLen; j++) { div[j] = mul(div[j], root); if (j + 1 < ecLen) div[j] ^= div[j + 1]; } root = mul(root, 2); }
+    function ec(block) { var r = []; for (var k = 0; k < ecLen; k++) r.push(0); block.forEach(function (b) { var f = b ^ r.shift(); r.push(0); for (var m = 0; m < ecLen; m++) r[m] ^= mul(div[m], f); }); return r; }
+    var shortLen = Math.floor(total / nb), numShort = nb - total % nb, blocks = [], k2 = 0;
+    for (i = 0; i < nb; i++) { var len = shortLen - ecLen + (i < numShort ? 0 : 1); var blk = dataCw.slice(k2, k2 + len); k2 += len; blocks.push({ d: blk, e: ec(blk) }); }
+    var cws = [];
+    for (i = 0; i <= shortLen - ecLen; i++) blocks.forEach(function (b) { if (i < b.d.length) cws.push(b.d[i]); });
+    for (i = 0; i < ecLen; i++) blocks.forEach(function (b) { cws.push(b.e[i]); });
+    // the grid: finders, timing, alignment, version, dark module
+    var size = ver * 4 + 17, M = [], F = [];
+    for (i = 0; i < size; i++) { M.push([]); F.push([]); for (j = 0; j < size; j++) { M[i].push(false); F[i].push(false); } }
+    function set(x, y, d) { M[y][x] = !!d; F[y][x] = true; }
+    for (i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    function finder(cx, cy) { for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) { var d = Math.max(Math.abs(dx), Math.abs(dy)), xx = cx + dx, yy = cy + dy; if (xx >= 0 && xx < size && yy >= 0 && yy < size) set(xx, yy, d !== 2 && d !== 4); } }
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    var al = []; if (ver > 1) { var n = Math.floor(ver / 7) + 2, step = Math.floor((ver * 8 + n * 3 + 5) / (n * 4 - 4)) * 2; al = [6]; for (var p = size - 7; al.length < n; p -= step) al.splice(1, 0, p); }
+    al.forEach(function (ax, ai) { al.forEach(function (ay, aj) { if ((ai === 0 && aj === 0) || (ai === 0 && aj === al.length - 1) || (ai === al.length - 1 && aj === 0)) return; for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }); });
+    function formatBits(mask) { var d = (0 << 3) | mask, r = d; for (var q = 0; q < 10; q++) r = (r << 1) ^ ((r >>> 9) * 0x537); return ((d << 10) | r) ^ 0x5412; }   // level M = 00
+    function drawFormat(mask) {
+      var b = formatBits(mask), q;
+      for (q = 0; q <= 5; q++) set(8, q, (b >>> q) & 1); set(8, 7, (b >>> 6) & 1); set(8, 8, (b >>> 7) & 1); set(7, 8, (b >>> 8) & 1);
+      for (q = 9; q < 15; q++) set(14 - q, 8, (b >>> q) & 1);
+      for (q = 0; q < 8; q++) set(size - 1 - q, 8, (b >>> q) & 1);
+      for (q = 8; q < 15; q++) set(8, size - 15 + q, (b >>> q) & 1);
+      set(8, size - 8, true);
+    }
+    drawFormat(0);
+    if (ver >= 7) { var vr = ver; for (i = 0; i < 12; i++) vr = (vr << 1) ^ ((vr >>> 11) * 0x1F25); var vb = (ver << 12) | vr; for (i = 0; i < 18; i++) { var bt = (vb >>> i) & 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bt); set(c, a, bt); } }
+    // the data, zigzag from the bottom right
+    var bitAt = 0, all = []; cws.forEach(function (c) { for (var q = 7; q >= 0; q--) all.push((c >>> q) & 1); });
+    for (var right = size - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < size; vert++) for (var jj = 0; jj < 2; jj++) {
+        var xx = right - jj, up = ((right + 1) & 2) === 0, yy = up ? size - 1 - vert : vert;
+        if (!F[yy][xx] && bitAt < all.length) { M[yy][xx] = !!all[bitAt]; bitAt++; }
+      }
+    }
+    function masked(mask) {
+      var G = M.map(function (row) { return row.slice(); });
+      for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) {
+        if (F[y][x]) continue;
+        var inv = [(x + y) % 2 === 0, y % 2 === 0, x % 3 === 0, (x + y) % 3 === 0, (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, x * y % 2 + x * y % 3 === 0, (x * y % 2 + x * y % 3) % 2 === 0, ((x + y) % 2 + x * y % 3) % 2 === 0][mask];
+        if (inv) G[y][x] = !G[y][x];
+      }
+      return G;
+    }
+    function penalty(G) {
+      var s = 0, y, x, dark = 0;
+      function runs(get) { for (var a = 0; a < size; a++) { var run = 1; for (var b = 1; b <= size; b++) { if (b < size && get(a, b) === get(a, b - 1)) run++; else { if (run >= 5) s += run - 2; run = 1; } } } }
+      runs(function (a, b) { return G[a][b]; }); runs(function (a, b) { return G[b][a]; });
+      for (y = 0; y < size - 1; y++) for (x = 0; x < size - 1; x++) if (G[y][x] === G[y][x + 1] && G[y][x] === G[y + 1][x] && G[y][x] === G[y + 1][x + 1]) s += 3;
+      var pat = [true, false, true, true, true, false, true];
+      function finderLike(get) { for (var a = 0; a < size; a++) for (var b = 0; b + 7 <= size; b++) { var m = true; for (var q = 0; q < 7; q++) if (get(a, b + q) !== pat[q]) { m = false; break; } if (!m) continue;
+        var before = b >= 4 && !get(a, b - 1) && !get(a, b - 2) && !get(a, b - 3) && !get(a, b - 4), after = b + 11 <= size && !get(a, b + 7) && !get(a, b + 8) && !get(a, b + 9) && !get(a, b + 10); if (before || after) s += 40; } }
+      finderLike(function (a, b) { return G[a][b]; }); finderLike(function (a, b) { return G[b][a]; });
+      for (y = 0; y < size; y++) for (x = 0; x < size; x++) if (G[y][x]) dark++;
+      s += Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+      return s;
+    }
+    var best = null, bestS = Infinity;
+    for (var mk = 0; mk < 8; mk++) { drawFormat(mk); var G = masked(mk), ps = penalty(G); if (ps < bestS) { bestS = ps; best = G; } }
+    return best;
+  }
+  /** The code as a picture: dark squares on white with a quiet border, sized by the viewBox so it prints sharp at any size. */
+  function qrSvg(text, opts) {
+    opts = opts || {};
+    var G = qrMatrix(text), n = G.length, q = 4, d = '';
+    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (G[y][x]) d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + q * 2) + ' ' + (n + q * 2) + '" shape-rendering="crispEdges"' + (opts.size ? ' width="' + opts.size + '" height="' + opts.size + '"' : '') + ' role="img" aria-label="' + (opts.label || 'QR code') + '"><rect width="100%" height="100%" fill="#fff"/><path fill="' + (opts.ink || '#16307A') + '" d="' + d + '"/></svg>';
+  }
+
+  // ------------------------------------------------------------------ selling in person (Denise, RP-0018): a QR card for each place that
+  // sells her work, opening its welcome page on her website: thanks for visiting, the prints to order, the mailing list, then the same
+  // checkout and a thank-you. Sign-ups come into Contacts on the place's own list.
+  function placeUrl(p) { var live = S.data.website && S.data.website.live; return live ? String(live).replace(/#.*$/, '').replace(/\/?$/, '/') + p.path : ''; }
+  function printPlaceCard(p) {
+    var url = placeUrl(p); if (!url) return;
+    var w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups to print the card.'); return; }
+    var name = cap(artist());
+    w.document.write('<!doctype html><html lang="en"><meta charset="utf-8"><title>QR card</title><body style="margin:0;font-family:Lora,Georgia,serif;color:#16307A">' +
+      '<div style="width:90mm;margin:12mm auto;padding:8mm;border:1px solid #cfe7ee;border-radius:6mm;text-align:center">' +
+      '<div style="font-size:15pt;margin-bottom:3mm">Couldn’t take a print home?</div>' + qrSvg(url, { size: 220, label: 'QR code for ' + url }) +
+      '<div style="font-size:12pt;margin-top:3mm">Scan to see the prints and order online</div><div style="font-size:10pt;margin-top:2mm;opacity:.75">' + escHtml(name) + '</div></div>' +
+      '<p style="text-align:center;font:12px sans-serif;color:#555">' + escHtml(url) + '</p><script>setTimeout(function(){print()},400)<\/script>
+<script>
+(function () {
+  var role = window.TideDemo.role;
+  document.getElementById('demo-artist').setAttribute('aria-pressed', String(role === 'artist'));
+  document.getElementById('demo-admin').setAttribute('aria-pressed', String(role === 'admin'));
+  document.getElementById('demo-artist').onclick = function () { if (role !== 'artist') window.TideDemo.view('artist'); };
+  document.getElementById('demo-admin').onclick = function () { if (role !== 'admin') window.TideDemo.view('admin'); };
+  document.getElementById('demo-reset').onclick = function () { window.TideDemo.reset(); };
+
+  // Links to Google Drive and the Sheet don't exist in the demo: explain instead of following them.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#demo-"]');
+    if (!a) return;
+    e.preventDefault();
+    var href = a.getAttribute('href');
+    Kit.confirm({ title: 'In the real app', single: true, confirmLabel: 'Got it',
+      text: 'This opens ' + (href === '#demo-sheet' ? 'the Google Sheet behind the app.' : href.indexOf('#demo-folder') === 0 ? 'the photo folder in Google Drive.' : 'the full-size photo in Google Drive.') });
+  }, true);
+
+  try {
+    if (!sessionStorage.getItem(window.TideDemo.welcomeKey)) {
+      sessionStorage.setItem(window.TideDemo.welcomeKey, '1');
+      Kit.confirm({ title: 'Welcome to the Tide Book demo', single: true, confirmLabel: 'Have a look',
+        text: role === 'admin'
+          ? 'This is the admin side: ideas ranked with their research, every print and price, and the money records. Everything here is sample data.'
+          : 'Have a play: add a print and set its prices, send an idea, or record a sale. Everything here is sample data and nothing is saved.' });
+    }
+  } catch (e) {}
+})();
+</script>
+</body></html>');
+    w.document.close();
+  }
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function openPlaces() {
+    K.sheet({ title: 'Selling in person', tall: true, build: function (ctl) {
+      var live = S.data.website && S.data.website.live;
+      ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 14px', text: 'A QR card for each place that sells your work. People who scan it get a welcome, your prints to order, and a way to join your mailing list. Anyone who joins shows in Contacts.' }));
+      if (!live) ctl.body.appendChild(note('Your website needs to be live first. Then each card has its code.', 'info'));
+      (S.data.places || []).forEach(function (p) {
+        var url = placeUrl(p), card = h('div', { class: 'card pad place-card', style: 'margin-bottom:12px' });
+        card.appendChild(h('div', { class: 'row', style: 'gap:12px;align-items:center' }, icon('storefront'), h('div', { class: 'grow' }, h('div', { class: 'title-m', text: p.name }),
+          h('div', { class: 'body-m', text: p.joined ? p.joined + (p.joined === 1 ? ' person has' : ' people have') + ' joined from here' : 'No one has joined from here yet' }))));
+        if (url) {
+          var qr = h('div', { class: 'place-qr', 'aria-hidden': 'true' }); qr.innerHTML = qrSvg(url, { label: 'QR code' });
+          card.append(qr, h('div', { class: 'btn-row' },
+            btn('filled', 'Print the card', { icon: 'print', onclick: function () { printPlaceCard(p); } }),
+            btn('outlined', 'See the page', { icon: 'open_in_new', onclick: function () { window.open(url, '_blank', 'noopener'); } }),
+            btn('text', 'Copy the link', { icon: 'content_copy', bare: false, onclick: function () { copyText(url); } })));
+        }
+        if (!p.builtIn) card.appendChild(h('div', { style: 'text-align:right;margin-top:6px' }, btn('text', 'Remove', { sm: true, icon: 'delete', danger: true, onclick: function (e) {
+          var b = e.currentTarget; K.setBusy(b, true); var keep = { name: p.name, welcome: p.welcome, list: p.list, slug: p.slug };
+          api('deletePlace', p.slug).then(refresh).then(function () { K.swap(ctl, openPlaces); undoCard(p.name + ' removed.', function () { return api('savePlace', keep); }, 'Put back.', 10); }).catch(function (er) { K.setBusy(b, false); fail(er); });
+        } })));
+        ctl.body.appendChild(card);
+      });
+      ctl.body.appendChild(h('p', { class: 'tf-help', style: 'margin:6px 4px 0', text: 'Your website’s pages change when you publish it. A new place’s page appears after the next Publish.' }));
+      ctl.foot.appendChild(btn('filled', 'Add a place', { icon: 'add', lg: true, block: true, onclick: function () { K.swap(ctl, openPlaceAdd); } }));
+    } });
+  }
+  function openPlaceAdd() {
+    var f = { name: '', welcome: '' };
+    K.sheet({ title: 'Add a place', onClose: function () { setTimeout(openPlaces, 280); }, build: function (ctl) {
+      var nm = K.textField({ label: 'The place', maxlength: 80, placeholder: 'e.g. a café, gallery or market', onInput: function (v) { f.name = v; } });
+      ctl.body.appendChild(h('div', { class: 'field-gap' }, nm,
+        K.textField({ label: 'A welcome, in your words (optional)', multiline: true, maxlength: 300, suggest: ['Thank you for stopping by. Fell for a piece but couldn’t carry it home? Order it here and it’s posted to you.'], suggestReplace: true, onInput: function (v) { f.welcome = v; } })));
+      var go = btn('filled', 'Add it', { icon: 'check', lg: true, block: true, onclick: function () {
+        if (!f.name.trim()) { nm.input.focus(); return; }
+        K.setBusy(go, true);
+        api('savePlace', f).then(refresh).then(function () { K.haptic('success'); toast('Added. Its page goes up when you next publish your website.'); ctl.close(); }).catch(function (e) { K.setBusy(go, false); fail(e); });
+      } });
+      ctl.foot.appendChild(go);
+    } });
+  }
   function viewSite(main) {
     var E = siteEd();
     pageTitle(main, 'Website', ADMIN ? 'Her website, with her changes on a draft. Tap anything to change it.' : 'Tap anything on your website to change it. Nothing goes live until you publish.');
@@ -14657,6 +14983,10 @@ var Kit = (function () {
     var pfBox = h('div');
     main.appendChild(rise(pfBox, 4));
     paintPortfolio(pfBox);
+    var pl = S.data.places || [], plJoined = pl.reduce(function (t, p) { return t + p.joined; }, 0);
+    main.appendChild(rise(h('button', { class: 'card pad press soft drafts', type: 'button', style: 'margin:16px 0', onclick: function () { openPlaces(); } },
+      h('span', { class: 'ic' }, icon('storefront')), h('span', { class: 'grow' }, h('b', { text: 'Selling in person' }),
+        h('span', { class: 'body-m', text: pl.map(function (p) { return p.name; }).join(', ') + (plJoined ? ' · ' + plJoined + ' joined your list' : ' · QR cards to print') })), icon('chevron_right')), 4));
     // what she's asked for: the bigger changes, and where each is up to
     var asks = E.asks || [];
     if (asks.length) {
@@ -15280,6 +15610,7 @@ var Kit = (function () {
     main.appendChild(rise(h('div', { class: 'hm-foot' },
       unseen ? h('button', { type: 'button', class: 'hm-link press', onclick: function () { whatsNew(false); } }, icon('campaign'), 'New · ' + unseen) : null,
       rest ? null : h('button', { type: 'button', class: 'hm-link press', 'aria-label': 'Taking it easy?', onclick: openRest }, icon('spa'), 'Rest'),
+      h('button', { type: 'button', class: 'hm-link press', onclick: function () { K.haptic(); openSuppliers(); } }, icon('storefront'), 'Suppliers'),
       h('button', { type: 'button', class: 'hm-link press', onclick: function () { K.haptic(); go('biz'); } }, icon('folder_open'), 'Business info'),
       h('button', { type: 'button', class: 'hm-link press', onclick: function () { K.haptic(); go('settings'); } }, icon('settings'), 'Settings')), n++));
   }
@@ -21857,6 +22188,7 @@ var Kit = (function () {
         function go2(label, ic, fn) { return h('button', { class: 'li press soft', type: 'button', style: 'width:100%;text-align:left', onclick: function () { ctl.close(); setTimeout(fn, 280); } },
           h('span', { class: 'ic' }, icon(ic)), h('div', { class: 'grow' }, h('div', { class: 'li-head', text: label })), icon('chevron_right')); }
         s4.appendChild(h('div', { class: 'list' },
+          go2('My brand kit', 'palette', function () { openBrandKit(); }),
           go2('Voice, and who it’s for', 'edit_note', function () { openBrief(); }),
           go2('Our direction', 'explore', function () { S.ideasTab = 'ideas'; go('ideas'); }),
           go2('Names and topics: go or no go', 'verified', function () { S.adminTab = 'consent'; go('settings'); })));
@@ -21877,14 +22209,75 @@ var Kit = (function () {
       }
     });
   }
-  function openSupplier(id) {
-    var L = S.data.bizLists, x = id ? byId(S.data.suppliers || [], id) : null, dirty = false, back = true;
-    var f = x ? JSON.parse(JSON.stringify(x)) : { name: '', makes: [], defaultFor: [], contact: '', website: '', costNote: '', leadTime: '', notes: '' };
+  // ------------------------------------------------------------------ her suppliers (Denise, RP-0020): her go-to ones first, straight
+  // to their shop, and the things she orders again, each one tap from its page. The order itself is placed on their shop: their shops
+  // don't let another app place an order (Printful, which does, is ordered from the product's own page).
+  function openSuppliers() {
+    var all = (S.data.suppliers || []).slice().sort(function (a, b) { return (b.goTo === true) - (a.goTo === true) || a.name.localeCompare(b.name); });
     K.sheet({
-      title: x ? x.name : 'Add a supplier', tall: true, guard: function () { return dirty; }, onClose: function () { if (back) setTimeout(openBusiness, 300); },
+      title: 'My suppliers', tall: true,
+      build: function (ctl) {
+        ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 14px', text: 'Your go-to shops, one tap from what you order. Tap a supplier to change it, or star the ones you use most.' }));
+        if (!all.length) ctl.body.appendChild(emptyState('storefront', 'No suppliers yet', 'Add the shops you buy from: paper, frames, printing, packaging.'));
+        all.forEach(function (x) {
+          var card = h('div', { class: 'card pad sup-card', style: 'margin-bottom:12px' });
+          card.appendChild(h('button', { type: 'button', class: 'li press soft', style: 'width:100%;text-align:left;padding:0;background:none;border:0', onclick: function () { K.swap(ctl, function () { openSupplier(x.id, openSuppliers); }); } },
+            h('span', { class: 'ic' }, icon(x.goTo ? 'favorite' : 'storefront', !!x.goTo)),
+            h('div', { class: 'grow' }, h('div', { class: 'li-head', text: x.name }), h('div', { class: 'li-sup', text: [x.makes.join(', '), x.leadTime].filter(String).join(' · ') || 'Tap to add what they make' })), icon('chevron_right')));
+          var row = h('div', { class: 'btn-row', style: 'margin-top:10px' });
+          if (webLink(x.website)) row.appendChild(btn('filled', 'Open their shop', { icon: 'open_in_new', onclick: function () { orderFrom(x, null); } }));
+          if (x.contact) row.appendChild(btn('outlined', /@/.test(x.contact) ? 'Email them' : 'Call them', { icon: /@/.test(x.contact) ? 'mail' : 'call', onclick: function () { location.href = (/@/.test(x.contact) ? 'mailto:' : 'tel:') + x.contact.replace(/[^\w@.+-]/g, ''); } }));
+          if (row.children.length) card.appendChild(row);
+          if ((x.items || []).length) {
+            var il = h('div', { class: 'list', style: 'margin-top:12px' });
+            x.items.forEach(function (it) {
+              il.appendChild(h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 'li-head', text: it.name || 'Their shop' }), it.note ? h('div', { class: 'li-sup', text: it.note }) : null),
+                webLink(it.url) || webLink(x.website) ? btn('tonal', 'Order again', { sm: true, icon: 'replay', onclick: function () { orderFrom(x, it); } }) : null));
+            });
+            card.appendChild(il);
+          }
+          ctl.body.appendChild(card);
+        });
+        ctl.body.appendChild(h('p', { class: 'tf-help', style: 'margin:4px 4px 0', text: 'Ordering happens on their own shop, which opens for you. Afterwards, Tide Book offers to record what you spent.' }));
+        ctl.foot.appendChild(btn('filled', 'Add a supplier', { icon: 'add', lg: true, block: true, onclick: function () { K.swap(ctl, function () { openSupplier(null, openSuppliers); }); } }));
+      }
+    });
+  }
+  /** Opens their shop (or the thing's own page) in a new tab; back in Tide Book, one tap records it as an expense. */
+  function webLink(u) { return /^https?:\/\/[^\s]+$/i.test(String(u || '')) ? String(u) : ''; }
+  function orderFrom(x, it) {
+    var url = webLink(it && it.url) || webLink(x.website);
+    if (!url) return;
+    window.open(url, '_blank', 'noopener');
+    var old = document.getElementById('undo-card'); if (old) old.remove();
+    var rec = h('button', { type: 'button', class: 'undo-btn press' }, icon('receipt_long'), 'Record it');
+    var card = h('div', { id: 'undo-card', class: 'undo-card', role: 'status' }, h('span', { class: 'grow', text: 'Ordered from ' + x.name + '? Record what you spent.' }), rec);
+    rec.addEventListener('click', function () { card.remove(); openTxn('Expense', null, { description: ((it && it.name) ? it.name + ' from ' : '') + x.name }); });
+    document.body.appendChild(card);
+    setTimeout(function () { if (document.body.contains(card)) card.remove(); }, 30000);
+  }
+  function openSupplier(id, from) {
+    from = from || openBusiness;
+    var L = S.data.bizLists, x = id ? byId(S.data.suppliers || [], id) : null, dirty = false, back = true;
+    var f = x ? JSON.parse(JSON.stringify(x)) : { name: '', makes: [], defaultFor: [], contact: '', website: '', costNote: '', leadTime: '', notes: '', goTo: false, items: [] };
+    f.items = (f.items || []).slice(); f.goTo = f.goTo === true;
+    K.sheet({
+      title: x ? x.name : 'Add a supplier', tall: true, guard: function () { return dirty; }, onClose: function () { if (back) setTimeout(from, 300); },
       build: function (ctl) {
         function touch() { dirty = true; }
-        function toBusiness() { dirty = false; back = false; K.swap(ctl, openBusiness); }
+        function toBusiness() { dirty = false; back = false; K.swap(ctl, from); }
+        var itemsBox = h('div', { class: 'field-gap' });
+        function drawItems() {
+          itemsBox.textContent = '';
+          f.items.forEach(function (it, i) {
+            itemsBox.appendChild(h('div', { class: 'card tonal pad field-gap', style: 'padding:12px' },
+              K.textField({ label: 'What it is', value: it.name, maxlength: 80, placeholder: 'e.g. A3 watercolour paper', onInput: function (v) { it.name = v; touch(); } }),
+              K.textField({ label: 'Its page on their shop (optional)', value: it.url, maxlength: 500, inputmode: 'url', onInput: function (v) { it.url = v; touch(); } }),
+              h('div', { style: 'text-align:right' }, btn('text', 'Remove', { sm: true, icon: 'delete', danger: true, onclick: function () { f.items.splice(i, 1); touch(); drawItems(); } }))));
+          });
+          itemsBox.appendChild(btn('tonal', f.items.length ? 'Add another' : 'Add something you order', { icon: 'add', onclick: function () { f.items.push({ name: '', url: '', note: '' }); touch(); drawItems(); var t = itemsBox.querySelectorAll('input'); if (t.length > 1) t[t.length - 2].focus(); } }));
+        }
+        drawItems();
         var defWrap = h('div');
         function drawDef() {
           defWrap.textContent = '';
@@ -21898,7 +22291,10 @@ var Kit = (function () {
         ctl.body.appendChild(h('div', { class: 'field-gap' }, name,
           h('div', { class: 'label-s', text: 'They make' }), multiChips(L.kinds, f.makes, function (v) { f.makes = v; touch(); drawDef(); }), defWrap,
           K.textField({ label: 'Contact (email or phone)', value: f.contact, maxlength: 160, onInput: function (v) { f.contact = v; touch(); } }),
-          K.textField({ label: 'Website', value: f.website, maxlength: 300, onInput: function (v) { f.website = v; touch(); } }),
+          K.textField({ label: 'Their shop or website', value: f.website, maxlength: 300, inputmode: 'url', placeholder: 'Paste the link', onInput: function (v) { f.website = v; touch(); } }),
+          h('div', { class: 'switch-row', style: 'padding:0' }, h('div', {}, h('div', { class: 'title-m', text: 'One of my go-to suppliers' }), h('div', { class: 'body-m', text: 'Starred at the top of My suppliers.' })),
+            K.switchBtn({ checked: f.goTo, label: 'One of my go-to suppliers', onChange: function (v) { f.goTo = v; touch(); } })),
+          h('div', { class: 'label-s', text: 'Things you order from them' }), itemsBox,
           K.textField({ label: 'Rough cost', value: f.costNote, maxlength: 200, placeholder: 'e.g. A4 print about $6', onInput: function (v) { f.costNote = v; touch(); } }),
           K.textField({ label: 'How long they take', value: f.leadTime, maxlength: 80, placeholder: 'e.g. 3 to 5 days', onInput: function (v) { f.leadTime = v; touch(); } }),
           K.textField({ label: 'Notes', multiline: true, value: f.notes, maxlength: 1000, onInput: function (v) { f.notes = v; touch(); } })));
@@ -22990,6 +23386,147 @@ var Kit = (function () {
     } });
   }
 
+  // ------------------------------------------------------------------ her brand kit (Denise, RP-0021): the look of the business in one
+  // place (colours, type, her mark, how it sounds, photos, and what's a do or a don't). Help: a few questions to tap through, or Talk it
+  // through, which thinks with her at home and writes it up. Whatever she keeps is in her words, and every suggestion follows it.
+  var BRAND_SWATCH = [['#1B3FA0', 'Ultramarine'], ['#7FC8D8', 'Aqua'], ['#F2A7B8', 'Flannel pink'], ['#F6C744', 'Sunflower'], ['#2E6F6A', 'Sea green'], ['#FBF6EE', 'Warm paper'], ['#23302F', 'Ink']];
+  var BRAND_VOICE = ['Playful', 'Vibrant', 'Joyful', 'Calm', 'Warm', 'Hopeful', 'Gentle', 'Bold', 'Dreamy', 'Earthy', 'Honest'];
+  var BRAND_PHOTO = ['Natural light, soft and bright', 'Close-ups of paint and texture', 'The art in real homes', 'The sea and where the art comes from', 'Me at work in the studio'];
+  function brandData() { return S.data.brandKit || { colours: [], voice: [], dos: [], donts: [] }; }
+  function openBrandKit() {
+    var k = JSON.parse(JSON.stringify(brandData())), dirty = false, fonts = S.data.brandFonts || ['Lora', 'Figtree'];
+    function touch() { dirty = true; }
+    K.sheet({ title: 'My brand kit', tall: true, guard: function () { return dirty; }, build: function (ctl) {
+      ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 12px', text: 'How your business looks and sounds, in one place. Tide Book follows it in every suggestion, post and product.' }));
+      ctl.body.appendChild(h('div', { class: 'btn-row', style: 'margin-bottom:16px' },
+        btn('tonal', 'Help me make it', { icon: 'auto_awesome', onclick: function () { if (dirty) { toast('Save first, then tap Help me make it.'); return; } K.swap(ctl, openBrandGuide); } }),
+        btn('outlined', 'Talk it through', { icon: 'forum', onclick: function () { if (dirty) { toast('Save first.'); return; } ctl.close(); setTimeout(brandTalk, 280); } })));
+      // colours
+      var s1 = sheetSection('Colours'), sw = h('div', { class: 'bk-swatches' });
+      function drawSw() {
+        sw.textContent = '';
+        k.colours.forEach(function (c, i) {
+          sw.appendChild(h('div', { class: 'bk-sw' }, h('span', { class: 'bk-dot', style: 'background:' + c.hex }),
+            h('span', { class: 'grow' }, h('b', { text: c.name || c.hex }), h('span', { class: 'body-s', text: c.hex })),
+            K.iconBtn('close', 'Remove ' + (c.name || c.hex), function () { k.colours.splice(i, 1); touch(); drawSw(); })));
+        });
+        if (k.colours.length < 10) {
+          var pick = h('input', { type: 'color', value: '#1B3FA0', 'aria-label': 'Pick a colour', class: 'bk-pick' });
+          var name = K.textField({ label: 'Its name (optional)', maxlength: 40, compact: true });
+          sw.appendChild(h('div', { class: 'bk-add' }, pick, h('div', { class: 'grow' }, name), btn('tonal', 'Add', { sm: true, icon: 'add', bare: false, onclick: function () { k.colours.push({ hex: pick.value.toUpperCase(), name: name.input.value.trim() }); touch(); drawSw(); } })));
+          sw.appendChild(h('div', { class: 'filter-row', style: 'flex-wrap:wrap' }, BRAND_SWATCH.filter(function (b) { return !k.colours.some(function (c) { return c.hex === b[0]; }); }).map(function (b) {
+            return h('button', { type: 'button', class: 'choice press soft', onclick: function () { k.colours.push({ hex: b[0], name: b[1] }); touch(); drawSw(); } }, h('span', { class: 'bk-dot sm', style: 'background:' + b[0] }), b[1]);
+          })));
+        }
+      }
+      drawSw(); s1.appendChild(sw);
+      // type
+      var s2 = sheetSection('Type');
+      s2.appendChild(h('div', { class: 'field-gap' },
+        h('div', { class: 'label-s', text: 'For headings' }), K.choices({ label: 'Font for headings', value: k.headingFont, options: fonts, own: 'Another font', onChange: function (v) { k.headingFont = v; touch(); } }),
+        h('div', { class: 'label-s', text: 'For words' }), K.choices({ label: 'Font for words', value: k.bodyFont, options: fonts, own: 'Another font', onChange: function (v) { k.bodyFont = v; touch(); } })));
+      // her mark
+      var s3 = sheetSection('Logo or mark'), mk = h('div', { class: 'bk-mark' });
+      function drawMark() {
+        mk.textContent = '';
+        if (k.markThumbId && !k.removeMark) mk.append(thumbImg(k.markThumbId, 'bk-mark-img'), btn('text', 'Remove it', { sm: true, icon: 'delete', danger: true, onclick: function () { k.removeMark = true; touch(); drawMark(); } }));
+        else mk.appendChild(h('p', { class: 'body-m', style: 'margin:0', text: k.removeMark ? 'It goes when you save.' : 'Your signature, a stamp or a little drawing you sign things with.' }));
+        var inp = h('input', { type: 'file', accept: 'image/*', hidden: true });
+        inp.addEventListener('change', function () {
+          var file = inp.files && inp.files[0]; if (!file) return;
+          var b = mk.querySelector('.bk-up'); K.setBusy(b, true);
+          (dirty ? api('saveBrandKit', k) : Promise.resolve()).then(function () { return uploadAll('brand', '', [{ file: file }]); }).then(refresh)
+            .then(function () { dirty = false; K.haptic('success'); toast('Saved your mark.'); K.swap(ctl, openBrandKit); }).catch(function (e) { K.setBusy(b, false); fail(e); });
+        });
+        mk.append(inp, btn('tonal', k.markThumbId && !k.removeMark ? 'Use a different one' : 'Add a photo of it', { icon: 'add_a_photo', class: 'bk-up', onclick: function () { inp.click(); } }));
+        var up = mk.querySelector('.btn:last-child'); if (up) up.classList.add('bk-up');
+        setTimeout(loadThumbs, 30);
+      }
+      drawMark(); s3.appendChild(mk);
+      // voice
+      var s4 = sheetSection('How it sounds'), vbox = h('div');
+      function drawVoice() {
+        vbox.textContent = '';
+        vbox.appendChild(multiChips(BRAND_VOICE.concat(k.voice.filter(function (v) { return BRAND_VOICE.indexOf(v) < 0; })), k.voice, function (v) { k.voice = v; touch(); }));
+        vbox.appendChild(h('div', { style: 'margin-top:8px' }, K.textField({ label: 'Add your own word', compact: true, maxlength: 40, enterkeyhint: 'done', onEnter: function (v) { v = String(v || '').trim(); if (v && k.voice.indexOf(v) < 0) { k.voice.push(v); touch(); drawVoice(); } } })));
+      }
+      drawVoice(); s4.appendChild(vbox);
+      // photos
+      var s5 = sheetSection('Photos');
+      s5.appendChild(K.textField({ label: 'How your photos look', multiline: true, maxlength: 600, value: k.photoStyle, suggest: BRAND_PHOTO, onInput: function (v) { k.photoStyle = v; touch(); } }));
+      // do and don't
+      var s6 = sheetSection('Always and never');
+      function listEd(key, label) {
+        var box = h('div');
+        function draw() {
+          box.textContent = '';
+          k[key].forEach(function (x, i) { box.appendChild(h('div', { class: 'scope-item' }, icon(key === 'dos' ? 'check' : 'block'), h('span', { class: 'txt', text: x }), K.iconBtn('close', 'Remove ' + x, function () { k[key].splice(i, 1); touch(); draw(); }))); });
+          var f = K.textField({ label: label, compact: true, maxlength: 160, enterkeyhint: 'done', onEnter: function (v) { v = String(v || '').trim(); if (!v) return; k[key].push(v); touch(); draw(); var n = box.querySelector('input'); if (n) n.focus(); } });
+          box.appendChild(f);
+        }
+        draw(); return box;
+      }
+      s6.append(listEd('dos', 'Always… (press Enter to add)'), h('div', { style: 'height:10px' }), listEd('donts', 'Never… (press Enter to add)'));
+      var s7 = sheetSection('Anything else');
+      s7.appendChild(K.textField({ label: 'In your own words', multiline: true, maxlength: 1500, value: k.notes, onInput: function (v) { k.notes = v; touch(); } }));
+      ctl.body.append(fold(s1, 'bk:colours', 'palette', k.colours.length ? k.colours.map(function (c) { return c.name || c.hex; }).join(', ') : 'None yet', true),
+        fold(s2, 'bk:type', 'title', [k.headingFont, k.bodyFont].filter(String).join(' and ') || 'Not chosen', false),
+        fold(s3, 'bk:mark', 'brush', k.markThumbId ? 'Added' : 'Not added', false),
+        fold(s4, 'bk:voice', 'chat', k.voice.join(', ') || 'Not chosen', false),
+        fold(s5, 'bk:photos', 'photo_camera', k.photoStyle || 'Not said', false),
+        fold(s6, 'bk:dos', 'checklist', (k.dos.length + k.donts.length) ? k.dos.length + ' always · ' + k.donts.length + ' never' : 'None yet', false),
+        fold(s7, 'bk:notes', 'edit_note', k.notes ? 'Written' : 'Optional', false));
+      var save = btn('filled', 'Save my brand kit', { icon: 'check', lg: true, block: true });
+      save.addEventListener('click', function () {
+        K.setBusy(save, true);
+        api('saveBrandKit', k).then(refresh).then(function () { dirty = false; K.haptic('success'); render(); toast('Saved. Tide Book follows your brand kit now.'); ctl.close(); }).catch(function (e) { K.setBusy(save, false); fail(e); });
+      });
+      ctl.foot.appendChild(save);
+    } });
+  }
+  /** A few questions, one at a time, each with answers to tap and room for her own. Saved as she finishes (or stops). */
+  function openBrandGuide() {
+    var k = JSON.parse(JSON.stringify(brandData())), i = 0;
+    var steps = [
+      { q: 'Three words for how your art should feel', why: 'Pick up to three, or add your own.', build: function () { return h('div', {}, multiChips(BRAND_VOICE, k.voice, function (v) { k.voice = v.slice(0, 5); })); } },
+      { q: 'Your colours', why: 'Tap the ones that are yours. You can fine-tune them after.', build: function () {
+        var have = k.colours.map(function (c) { return c.name || c.hex; });
+        return multiChips(BRAND_SWATCH.map(function (b) { return b[1]; }), have.filter(function (x) { return BRAND_SWATCH.some(function (b) { return b[1] === x; }); }), function (v) {
+          var own = k.colours.filter(function (c) { return !BRAND_SWATCH.some(function (b) { return b[1] === c.name; }); });
+          k.colours = own.concat(BRAND_SWATCH.filter(function (b) { return v.indexOf(b[1]) >= 0; }).map(function (b) { return { hex: b[0], name: b[1] }; }));
+        }); } },
+      { q: 'Your headings', why: 'The font people see first.', build: function () { return K.choices({ label: 'Font for headings', value: k.headingFont, options: S.data.brandFonts || ['Lora'], own: 'Another font', onChange: function (v) { k.headingFont = v; } }); } },
+      { q: 'Your photos', why: 'What should someone see?', build: function () { return K.choices({ label: 'Photos', value: k.photoStyle, options: BRAND_PHOTO, own: 'In my own words', onChange: function (v) { k.photoStyle = v; } }); } },
+      { q: 'One thing you’d never want', why: 'A word, a colour, a kind of post. Leave it if nothing comes to mind.', build: function () { return K.textField({ label: 'Never…', maxlength: 160, value: k.donts[0] || '', onInput: function (v) { k.donts[0] = v; } }); } }
+    ];
+    function finish() { k.donts = k.donts.filter(function (x) { return String(x || '').trim(); }); return api('saveBrandKit', k).then(refresh); }
+    K.sheet({ title: 'Your brand kit', tall: true, build: function (ctl) {
+      function draw() {
+        ctl.body.textContent = ''; ctl.foot.textContent = '';
+        var st = steps[i];
+        ctl.body.appendChild(h('div', { class: 'label-s', style: 'margin-bottom:6px', text: 'Question ' + (i + 1) + ' of ' + steps.length }));
+        ctl.body.appendChild(h('div', { class: 'title-m', text: st.q }));
+        ctl.body.appendChild(h('p', { class: 'body-s', style: 'margin:4px 0 14px;color:var(--on-surface-variant)', text: st.why }));
+        ctl.body.appendChild(st.build());
+        var last = i === steps.length - 1, next = btn('filled', last ? 'All done' : 'Next', { icon: last ? 'check' : 'arrow_forward', lg: true, block: true });
+        next.addEventListener('click', function () {
+          if (!last) { i++; draw(); return; }
+          K.setBusy(next, true);
+          finish().then(function () { K.haptic('success'); render(); toast('Your brand kit is made. Change anything any time.'); K.swap(ctl, openBrandKit); }).catch(function (e) { K.setBusy(next, false); fail(e); });
+        });
+        ctl.foot.appendChild(h('div', {}, next, h('div', { style: 'display:flex;gap:8px;justify-content:space-between;margin-top:6px' },
+          i > 0 ? btn('text', 'Back', { onclick: function () { i--; draw(); } }) : h('span'),
+          btn('text', 'Enough for now', { onclick: function (e) { K.setBusy(e.currentTarget, true); finish().then(function () { render(); K.swap(ctl, openBrandKit); }).catch(fail); } }))));
+      }
+      draw();
+    } });
+  }
+  /** Talk it through: thinks with her at home, a few questions at a time, and writes it up; she keeps what she likes in the kit. */
+  function brandTalk() {
+    var k = brandData(), have = [k.voice.length ? 'feels ' + k.voice.join(', ') : '', k.colours.length ? 'colours ' + k.colours.map(function (c) { return c.name || c.hex; }).join(', ') : '', k.photoStyle ? 'photos: ' + k.photoStyle : ''].filter(String);
+    api('startTopic', { title: 'My brand kit: how my business looks and sounds', detail: 'Help me make a brand kit: colours, fonts, my mark, how it sounds, photo style, and what to always and never do.' + (have.length ? ' So far: ' + have.join('; ') + '.' : '') })
+      .then(function (r) { return refresh().then(function () { return r; }); }).then(function (r) { render(); openTopic(r.id); }).catch(fail);
+  }
   function openBrief() {
     var b = S.data.brief, f = { briefVoice: b.voice, briefAudience: b.audience, briefGoals: b.goals, briefAvoid: b.avoid }, dirty = false;
     K.sheet({ title: 'Brand brief', tall: true, guard: function () { return dirty; }, build: function (ctl) {
@@ -23803,6 +24340,70 @@ var Kit = (function () {
     'Data access › Add scopes: tick “…/auth/gmail.readonly” (read only) and save.',
     'Clients › Create client › Web application. Under “Authorised redirect URIs” paste the address below.',
     'Copy its Client ID and Client secret into the boxes here.'];
+  // ------------------------------------------------------------------ email from Tide Book (Denise, RP-0023)
+  var MAIL_SEND_SETUP = ['In Google Cloud (the same project as above): Google Auth Platform › Data access › Add scopes, tick “…/auth/gmail.send” as well, and save.',
+    'On a computer, sign in to her Gmail. Settings › See all settings › Accounts › “Send mail as” › Add another email address: her website address. Gmail asks for that mailbox’s outgoing (SMTP) server, user name and password from the website host: you type them into Gmail, never into Tide Book.',
+    'Open the confirmation email Gmail sends to that address and click the link (or type the code).',
+    'Type the same address under “Send from” below and save.',
+    'She taps Settings › Email › Let Tide Book send email, and allows it on Google’s page.'];
+  function mailSendAdmin(M) {
+    var box = h('div', { style: 'margin-top:22px' }), f = { from: M.from || '' };
+    var ol = h('ol', { class: 'cal-howto' }); MAIL_SEND_SETUP.forEach(function (s) { ol.appendChild(h('li', { text: s })); });
+    var state = h('div', { class: 'body-m', style: 'margin:10px 2px' });
+    function check() {
+      state.textContent = 'Checking…';
+      api('mailSendCheck').then(function (c) {
+        state.textContent = !c.linked ? cap(artist()) + ' hasn’t linked her email yet.' : !c.canSend ? 'Waiting for ' + cap(artist()) + ' to tap “Let Tide Book send email”.'
+          : c.fromOk ? '✓ Ready: email goes from ' + c.from + '.' : c.fromWaiting ? c.from + ' is added in Gmail but not confirmed yet (step 3).' : (c.problem || c.from + ' isn’t in her Gmail’s “Send mail as” yet (step 2).');
+      }).catch(function (e) { state.textContent = String(e && e.message || e); });
+    }
+    var save = btn('tonal', 'Save', { icon: 'check', onclick: function () {
+      K.setBusy(save, true);
+      api('saveMailFrom', f.from).then(refresh).then(function () { K.setBusy(save, false); K.haptic('success'); toast('✓ Saved.'); check(); }).catch(function (e) { K.setBusy(save, false); fail(e); });
+    } });
+    box.append(h('div', { class: 'label-m', style: 'margin:0 2px 6px', text: 'Sending from her website address' }), ol,
+      K.textField({ label: 'Send from', type: 'email', value: f.from, placeholder: 'e.g. hello@her-website', help: 'Leave empty to send from her Gmail address.', onInput: function (v) { f.from = v; } }),
+      h('div', { class: 'btn-row', style: 'margin-top:8px' }, save, btn('text', 'Check it', { icon: 'refresh', onclick: check })), state);
+    if (M.linked) check(); else state.textContent = 'Once she links her email, Check it says what’s left.';
+    return box;
+  }
+  /** Write an email: to people (her contacts suggested), a subject, her words, and files from her phone. Sent from her address. */
+  function openCompose(preset) {
+    preset = preset || {};
+    var f = { to: preset.to || '', subject: preset.subject || '', body: preset.body || '', files: (preset.files || []).slice() }, dirty = false;
+    var people = ((S.data.hub || {}).contacts || []).filter(function (c) { return c.email && !c.unsubscribed; }).map(function (c) { return c.email; }).slice(0, 40);
+    K.sheet({ title: 'Write an email', tall: true, guard: function () { return dirty; }, build: function (ctl) {
+      var M = links().mail || {};
+      ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 12px', text: 'From ' + (M.from || M.email || 'your email') + '. It’s kept in your Gmail’s Sent, like any email.' }));
+      var fl = h('div', { class: 'list', style: 'margin-top:8px' });
+      function drawFiles() {
+        fl.textContent = '';
+        f.files.forEach(function (x, i) { fl.appendChild(h('div', { class: 'li' }, icon(/pdf/.test(x.data.slice(5, 40)) ? 'picture_as_pdf' : 'attach_file'), h('div', { class: 'grow li-head', text: x.name }), K.iconBtn('close', 'Take off ' + x.name, function () { f.files.splice(i, 1); dirty = true; drawFiles(); }))); });
+      }
+      var pick = h('input', { type: 'file', multiple: true, hidden: true, accept: 'image/*,application/pdf' });
+      pick.addEventListener('change', function () {
+        [].slice.call(pick.files || []).forEach(function (file) {
+          var rd = new FileReader(); rd.onload = function () { f.files.push({ name: file.name, data: String(rd.result) }); dirty = true; drawFiles(); }; rd.readAsDataURL(file);
+        });
+        pick.value = '';
+      });
+      ctl.body.appendChild(h('div', { class: 'field-gap' },
+        K.textField({ label: 'To', type: 'email', value: f.to, suggest: people, suggestReplace: true, help: 'Several? Put a comma between them.', onInput: function (v) { f.to = v; dirty = true; } }),
+        K.textField({ label: 'Subject', value: f.subject, maxlength: 200, onInput: function (v) { f.subject = v; dirty = true; } }),
+        K.textField({ label: 'Message', value: f.body, multiline: true, maxlength: 20000, onInput: function (v) { f.body = v; dirty = true; } }),
+        pick, btn('tonal', 'Attach a photo or file', { icon: 'attach_file', onclick: function () { pick.click(); } }), fl));
+      drawFiles();
+      var send = btn('filled', 'Send', { icon: 'send', lg: true, block: true });
+      send.addEventListener('click', function () {
+        if (!String(f.to).trim()) { toast('Who’s it to?'); return; }
+        K.setBusy(send, true);
+        api('sendEmail', { to: f.to, subject: f.subject, body: f.body, files: f.files }).then(function (r) {
+          dirty = false; K.haptic('success'); ctl.close(); toast('✓ Sent from ' + r.from + '.');
+        }).catch(function (e) { K.setBusy(send, false); fail(e); });
+      });
+      ctl.foot.appendChild(send);
+    } });
+  }
   /** The email link: the admin sets the Google sign-in up once; she signs in herself and can unlink any time. */
   function openMailLink(back) {
     K.sheet({ title: 'Email', tall: true, build: function (ctl) {
@@ -23835,6 +24436,7 @@ var Kit = (function () {
             api('saveGoogleApp', f.id, f.secret).then(refresh).then(function () { K.haptic('success'); toast('✓ Saved. ' + cap(artist()) + ' can link her email now.'); paint(); }).catch(function (e) { K.setBusy(save, false); fail(e); });
           } });
           ctl.foot.appendChild(save);
+          b.appendChild(mailSendAdmin(M));
           if (M.linked) b.appendChild(h('div', { style: 'margin-top:14px' }, btn('text', 'Unlink her email', { icon: 'link_off', onclick: unlink })));
           return;
         }
@@ -23851,6 +24453,15 @@ var Kit = (function () {
           return;
         }
         b.appendChild(h('div', { class: 'lk-state on' }, icon('check_circle'), h('b', { text: M.email || 'Linked' })));
+        // sending (RP-0023): her own yes, then Write an email
+        if (M.canSend) b.appendChild(h('div', { style: 'margin-top:12px' }, btn('filled', 'Write an email', { icon: 'send', block: true, onclick: function () { ctl.close(); setTimeout(function () { openCompose(); }, 280); } })));
+        else {
+          var sendOn = btn('tonal', 'Let Tide Book send email', { icon: 'send', block: true, onclick: function () {
+            K.setBusy(sendOn, true);
+            api('startMailLogin', { send: true }).then(function (r) { location.href = r.url; }).catch(function (e) { K.setBusy(sendOn, false); fail(e); });
+          } });
+          put(b, h('div', { style: 'margin-top:12px' }, sendOn), h('p', { class: 'tf-help', style: 'margin:6px 4px 0', text: 'Send to people from here, with photos, files or invoices attached. Google asks you to allow it. Tide Book only ever sends what you write and tap Send on.' }));
+        }
         if (M.n) b.appendChild(h('button', { type: 'button', class: 'hm-wait press soft', style: 'margin-top:10px', onclick: function () { ctl.close(); setTimeout(openMail, 280); } }, h('b', { text: String(M.n) }), h('span', { class: 'grow', text: 'Waiting' }), icon('chevron_right')));
         var on = Object.assign({}, M.on);
         function sw(key, ic, label, sub) {
@@ -24453,6 +25064,14 @@ var Kit = (function () {
     main.appendChild(rise(h('button', { class: 'card pad press soft drafts', type: 'button', style: 'margin:12px 0 16px', onclick: function () { openBusiness(); } },
       h('span', { class: 'ic' }, icon('tune')), h('span', { class: 'grow' }, h('b', { text: 'Business setup' }),
         h('span', { class: 'body-m', text: 'Suppliers, prices, how ' + (ADMIN ? cap(artist()) + ' likes' : 'you like') + ' to work, and the brand. Everything else starts from it.' })), icon('chevron_right')), 1));
+    var bkd = brandData();
+    main.appendChild(rise(h('button', { class: 'card pad press soft drafts', type: 'button', style: 'margin:0 0 12px', onclick: function () { openBrandKit(); } },
+      h('span', { class: 'ic' }, icon('palette')), h('span', { class: 'grow' }, h('b', { text: 'My brand kit' }),
+        h('span', { class: 'body-m', text: bkd.colours.length || bkd.voice.length ? [bkd.voice.slice(0, 3).join(', '), bkd.colours.length ? bkd.colours.length + ' colours' : ''].filter(String).join(' · ') : 'Your colours, fonts, mark and voice, with help to make it.' })),
+        bkd.colours.length ? h('span', { class: 'bk-strip', 'aria-hidden': 'true' }, bkd.colours.slice(0, 5).map(function (c) { return h('i', { style: 'background:' + c.hex }); })) : null, icon('chevron_right')), 1));
+    main.appendChild(rise(h('button', { class: 'card pad press soft drafts', type: 'button', style: 'margin:0 0 16px', onclick: function () { openSuppliers(); } },
+      h('span', { class: 'ic' }, icon('storefront')), h('span', { class: 'grow' }, h('b', { text: 'My suppliers' }),
+        h('span', { class: 'body-m', text: (S.data.suppliers || []).length ? (S.data.suppliers || []).map(function (x) { return x.name; }).slice(0, 4).join(', ') : 'Your go-to shops, one tap from what you order.' })), icon('chevron_right')), 1));
     main.appendChild(rise(linksSection(), 1));
     var p = section('Pricing');
     p.appendChild(h('div', { class: 'card pad field-gap', style: '--sheet-bg:var(--surface-lowest)' },
@@ -24679,36 +25298,5 @@ var Kit = (function () {
 })();
 </script>
 
-
-<script>
-(function () {
-  var role = window.TideDemo.role;
-  document.getElementById('demo-artist').setAttribute('aria-pressed', String(role === 'artist'));
-  document.getElementById('demo-admin').setAttribute('aria-pressed', String(role === 'admin'));
-  document.getElementById('demo-artist').onclick = function () { if (role !== 'artist') window.TideDemo.view('artist'); };
-  document.getElementById('demo-admin').onclick = function () { if (role !== 'admin') window.TideDemo.view('admin'); };
-  document.getElementById('demo-reset').onclick = function () { window.TideDemo.reset(); };
-
-  // Links to Google Drive and the Sheet don't exist in the demo: explain instead of following them.
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href^="#demo-"]');
-    if (!a) return;
-    e.preventDefault();
-    var href = a.getAttribute('href');
-    Kit.confirm({ title: 'In the real app', single: true, confirmLabel: 'Got it',
-      text: 'This opens ' + (href === '#demo-sheet' ? 'the Google Sheet behind the app.' : href.indexOf('#demo-folder') === 0 ? 'the photo folder in Google Drive.' : 'the full-size photo in Google Drive.') });
-  }, true);
-
-  try {
-    if (!sessionStorage.getItem(window.TideDemo.welcomeKey)) {
-      sessionStorage.setItem(window.TideDemo.welcomeKey, '1');
-      Kit.confirm({ title: 'Welcome to the Tide Book demo', single: true, confirmLabel: 'Have a look',
-        text: role === 'admin'
-          ? 'This is the admin side: ideas ranked with their research, every print and price, and the money records. Everything here is sample data.'
-          : 'Have a play: add a print and set its prices, send an idea, or record a sale. Everything here is sample data and nothing is saved.' });
-    }
-  } catch (e) {}
-})();
-</script>
 </body>
 </html>
