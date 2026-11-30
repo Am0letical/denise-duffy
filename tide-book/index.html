@@ -2192,6 +2192,67 @@ body.map-full { overflow: hidden; }
 .is-step { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .is-step:last-child { border-bottom: 0; } .is-step > .ms { color: var(--outline); margin-top: 1px; } .is-step.done > .ms { color: var(--tertiary); }
 .is-step .grow { display: flex; flex-direction: column; gap: 6px; } .is-step b { font: 500 16px/22px var(--font); }
+/* Invoices (RP-0019): Money › Invoices, one invoice, the count at the centre. Built from the shared tokens, so both looks colour it. */
+.inv-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.inv-acts .btn { flex: 1 1 160px; min-height: 48px; }
+.inv-due { margin: 0 0 14px; background: var(--primary-container); color: var(--on-primary-container); box-shadow: none; }
+.inv-due-t { display: flex; align-items: center; gap: 10px; font: 600 17px/24px var(--font); }
+.inv-due p { margin: 6px 0 12px; }
+.inv-setup { margin: 0 0 14px; width: 100%; }
+.inv-card { display: flex; flex-direction: column; gap: 12px; }
+.inv-top { display: flex; align-items: flex-start; gap: 10px; }
+.inv-dim { color: var(--on-surface-variant); margin: 0; }
+.inv-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 14px; padding: 10px 0; border-block: 1px solid var(--line); }
+.inv-facts div { display: flex; flex-direction: column; gap: 2px; font: 400 16px/22px var(--font); }
+.inv-facts span { font: 500 13px/18px var(--font); color: var(--on-surface-variant); }
+.inv-lines { display: flex; flex-direction: column; }
+.inv-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; font: 400 16px/22px var(--font); border-bottom: 1px solid var(--hairline); }
+.inv-line .grow { min-width: 60%; }
+.inv-line .inv-q { color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.inv-line b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+.inv-tot { display: flex; flex-direction: column; gap: 6px; font: 400 16px/22px var(--font); }
+.inv-tot > div { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.inv-tot > div > span:first-child { color: var(--on-surface-variant); }
+.inv-tot .big { padding-top: 8px; border-top: 1px solid var(--line); font-size: 18px; line-height: 26px; }
+.inv-tot .big > span:first-child { color: var(--on-surface); font-weight: 600; }
+.inv-tot .big b { color: var(--primary); }
+.inv-gst { margin: 0; font-weight: 500; }
+.inv-sheet-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 14px; }
+.inv-sheet-acts .btn { min-height: 48px; }
+.inv-edit-lines { display: flex; flex-direction: column; gap: 10px; }
+.inv-edit-line { display: flex; flex-direction: column; gap: 10px; background: var(--surface-lowest); border: 1px solid var(--line); box-shadow: none; }
+.inv-edit-line .cols { margin: 0; }
+.inv-edit-head { display: flex; align-items: center; gap: 8px; font: 500 16px/22px var(--font); }
+.inv-stock .btn, .inv-dates .btn { min-height: 44px; }
+.inv-stock { display: flex; align-items: center; gap: 8px; font: 400 15px/20px var(--font); color: var(--on-surface-variant); }
+.inv-add { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.inv-add .btn { flex: 1 1 150px; min-height: 48px; }
+.inv-live-total { display: flex; justify-content: space-between; padding: 12px 4px 0; border-top: 1px solid var(--line); font: 500 18px/26px var(--font); font-variant-numeric: tabular-nums; }
+.inv-live-total b { color: var(--primary); }
+.inv-cmp { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.inv-cmp .note { font-size: 16px; line-height: 22px; }
+.inv-cmp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.inv-cmp-acts .btn { min-height: 44px; }
+.inv-maths { margin-top: 14px; }
+.inv-lead { margin: 0 0 6px; }
+.cnt-list { display: flex; flex-direction: column; gap: 10px; }
+.cnt-row { display: flex; flex-direction: column; gap: 10px; }
+.cnt-head { display: flex; align-items: baseline; gap: 10px; font: 500 17px/24px var(--font); }
+.cnt-exp { flex: none; font: 500 14px/20px var(--font); color: var(--on-surface-variant); }
+.cnt-step { display: flex; align-items: stretch; gap: 10px; }
+.cnt-btn { all: unset; box-sizing: border-box; width: 56px; min-height: 56px; display: flex; align-items: center; justify-content: center; flex: none; cursor: pointer;
+  border-radius: var(--r-m); background: var(--primary-container); color: var(--on-primary-container); }
+.cnt-btn .ms { font-size: 28px; font-weight: 300; }
+.cnt-btn:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.cnt-box { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--r-m); border: 1px solid var(--outline-variant); background: var(--surface-lowest); padding: 4px 8px; }
+.cnt-box span { font: 500 14px/18px var(--font); color: var(--on-surface-variant); }
+.cnt-n { all: unset; box-sizing: border-box; width: 100%; text-align: center; font: 600 24px/30px var(--font); font-variant-numeric: tabular-nums; color: var(--on-surface); }
+.cnt-box:focus-within { outline: 3px solid var(--primary); outline-offset: 1px; }
+.cnt-sold { font: 500 16px/22px var(--font); color: var(--on-surface-variant); }
+.cnt-sold.some { color: var(--on-surface); }
+.cnt-flag { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cnt-flag .note { font-size: 15px; line-height: 21px; width: 100%; box-sizing: border-box; }
+.cnt-flag .btn { min-height: 44px; }
 </style>
 
   <script>
@@ -2259,7 +2320,7 @@ var TIDE = {
   SALE_CHANNELS: ['Centre', 'Online store', 'Market or event', 'Commission', 'Other'],
   INCOME_CATEGORIES: ['Prints', 'Originals', 'Commissions', 'Digital downloads', 'Clothing', 'Wellness', 'Other income'],
   EXPENSE_CATEGORIES: ['Printing', 'Art materials', 'Packaging and postage', 'Selling fees', 'Marketing',
-    'Equipment', 'Software and subscriptions', 'Travel', 'Professional fees', 'Other expense'],
+    'Equipment', 'Software and subscriptions', 'Travel', 'Professional fees', 'Consignment commission', 'Other expense'],
   MAX_PHOTOS: 12,
   MAX_PHOTO_BYTES: 8 * 1024 * 1024
 };
@@ -2366,6 +2427,8 @@ var TIDE_SETTING_DEFAULTS = {
   mailFrom: '', mailSent: '[]',   // sending from Tide Book (RP-0023): the address it goes from (the admin sets it), and the last few she sent
   brandKit: '',   // her brand kit (RP-0021), as JSON
   places: '[]',   // places that sell her work in person (RP-0018): each has a QR card to her website's welcome page for it
+  // invoices (RP-0019, LogicInvoice.gs): her details on every invoice, the first number, days to pay, the last number used, the count put off
+  invBizName: '', invAbn: '', invEmail: '', invPhone: '', invBsb: '', invAccount: '', invAccountName: '', invStart: 1, invTerms: 14, invLast: 0, countPutOff: '',
   bankRules: '{}',
   instaShop: '',           // her Instagram shop (LogicInsta.gs): the catalogue, what was sent, Meta's product ids          // the bank's lines (LogicBank.gs): where each payee went last time
   seriesExtra: ''           // series she added herself, each with a line about it (JSON): each becomes a page on her website
@@ -2384,7 +2447,7 @@ var TIDE_TAX_RULES = [
   { words: '\\b(phone|mobile|internet|nbn|electricity|power bill|gas bill|rent|home office|car|fuel|petrol|diesel|rego|registration|insurance|parking)\\b', claim: 'part', why: 'Only the business share can be claimed, like the part of the phone bill used for the business.' },
   { cats: ['Equipment'], words: '\\b(printer|computer|laptop|ipad|tablet|camera|kiln|easel|light ?box|scanner|furniture)\\b', claim: 'capital', why: 'A business tool. Smaller items are claimed this year; dearer ones may be claimed over a few years. Your accountant decides which.' },
   { cats: ['Travel'], claim: 'part', why: 'The business part of a trip (markets, suppliers, the centre) can be claimed. Say what it was for.' },
-  { cats: ['Printing', 'Art materials', 'Packaging and postage', 'Selling fees', 'Marketing', 'Software and subscriptions', 'Professional fees'], claim: 'yes', why: 'A day-to-day cost of the business: usually claimed in full, in the year you pay it.' },
+  { cats: ['Printing', 'Art materials', 'Packaging and postage', 'Selling fees', 'Marketing', 'Software and subscriptions', 'Professional fees', 'Consignment commission'], claim: 'yes', why: 'A day-to-day cost of the business: usually claimed in full, in the year you pay it.' },
   { cats: ['Other expense'], claim: 'ask', why: 'It depends on what it was for. Say a few words about it, and keep the receipt.' }
 ];
 function tideTaxGuess(category, description) {
@@ -2498,7 +2561,33 @@ var TIDE_SCHEMAS = {
   stock: {
     sheet: 'Opening Stock',
     columns: [['id', 'ID', 'text'], ['created', 'Created', 'date'], ['what', 'What', 'text'], ['where', 'Where it is', 'text'], ['qty', 'Counted', 'number'], ['left', 'Left', 'number'],
-      ['costEach', 'Cost each (estimate)', 'number'], ['counted', 'Counted on', 'day'], ['note', 'Note', 'text'], ['deleted', 'Removed', 'bool'], ['updated', 'Updated', 'date']]
+      ['costEach', 'Cost each (estimate)', 'number'], ['counted', 'Counted on', 'day'], ['note', 'Note', 'text'], ['deleted', 'Removed', 'bool'], ['updated', 'Updated', 'date'],
+      ['printId', 'Artwork', 'text'], ['size', 'Size', 'text']]   // which artwork and size it is (optional), so a consignment count knows its print price
+  },
+  // invoices (RP-0019, LogicInvoice.gs): numbered, never reused; a void keeps its number. Their own tables: nothing the website reads.
+  invoices: {
+    sheet: 'Invoices',
+    columns: [
+      ['id', 'ID', 'text'], ['created', 'Created', 'date'], ['number', 'Number', 'text'], ['kind', 'Kind', 'text'], ['status', 'Status', 'text'], ['issued', 'Dated', 'day'], ['due', 'Due', 'day'],
+      ['toName', 'To', 'text'], ['toEmail', 'Email', 'text'], ['toAddress', 'Address', 'text'], ['customerId', 'Customer', 'text'], ['consigneeId', 'Consignee', 'text'],
+      ['periodFrom', 'Period from', 'day'], ['periodTo', 'Period to', 'day'], ['lines', 'Lines', 'json'], ['subtotal', 'Subtotal', 'number'], ['commissionPct', 'Commission %', 'number'],
+      ['commission', 'Commission', 'number'], ['total', 'Total', 'number'], ['note', 'Note', 'text'], ['paidOn', 'Paid on', 'day'], ['transfer', 'Transfer', 'number'], ['transferNote', 'Transfer note', 'text'],
+      ['ledgerIds', 'Money records', 'json'], ['stockTaken', 'Stock sold', 'json'], ['countId', 'Count', 'text'], ['voidReason', 'Void reason', 'text'], ['by', 'By', 'text'], ['updated', 'Updated', 'date']
+    ]
+  },
+  customers: {
+    sheet: 'Customers',
+    columns: [['id', 'ID', 'text'], ['created', 'Created', 'date'], ['name', 'Name', 'text'], ['email', 'Email', 'text'], ['address', 'Address', 'text'], ['deleted', 'Removed', 'bool'], ['updated', 'Updated', 'date']]
+  },
+  consignees: {
+    sheet: 'Consignees',
+    columns: [['id', 'ID', 'text'], ['created', 'Created', 'date'], ['name', 'Name', 'text'], ['address', 'Address', 'text'], ['commissionPct', 'Their share %', 'number'], ['place', 'Stock “Where it is”', 'text'],
+      ['deleted', 'Removed', 'bool'], ['updated', 'Updated', 'date']]
+  },
+  counts: {
+    sheet: 'Consignment Counts',
+    columns: [['id', 'ID', 'text'], ['created', 'Created', 'date'], ['consigneeId', 'Consignee', 'text'], ['day', 'Counted on', 'day'], ['from', 'Period from', 'day'], ['to', 'Period to', 'day'],
+      ['rows', 'Counted', 'json'], ['sold', 'Sold', 'number'], ['value', 'Sold value', 'number'], ['invoiceId', 'Invoice', 'text'], ['status', 'Status', 'text'], ['by', 'By', 'text']]
   },
   // receipts and quotes being read on the PC: kept a day, so the screen can ask how it went
   scans: {
@@ -3738,7 +3827,7 @@ if (env.workDone) env.workDone('publish');
       row.source = 'App'; row.externalRef = ''; row.status = 'OK'; row.voidReason = '';
       row.receiptId = ''; row.receiptThumbId = '';
       row.enteredBy = env.user.email; row.created = nowIso();
-      if (row.stockId) { var st0 = rows('stock').filter(function (x) { return x.id === row.stockId; })[0]; if (st0) env.table('stock').update(st0.id, { left: Math.max(0, (Number(st0.left) || 0) - row.stockQty), updated: nowIso() }); }
+      if (row.stockId) takeStock(row.stockId, row.stockQty);
       env.table('ledger').append(row);
       if (row.printId) publishFeed();
       return { id: row.id };
@@ -3767,7 +3856,7 @@ if (env.workDone) env.workDone('publish');
       var tx = find('ledger', id);
       if (tx.status === 'Void') fail('That record is already cancelled.');
       env.table('ledger').update(id, { status: 'Void', voidReason: why, editedBy: env.user.email, edited: nowIso() });
-      if (tx.stockId) { var sb = rows('stock').filter(function (x) { return x.id === tx.stockId; })[0]; if (sb) env.table('stock').update(sb.id, { left: (Number(sb.left) || 0) + (Number(tx.stockQty) || 0), updated: nowIso() }); }
+      if (tx.stockId) putBackStock(tx.stockId, tx.stockQty);
       if (tx.printId) publishFeed();
       return { ok: true };
     });
@@ -3859,6 +3948,7 @@ if (env.workDone) env.workDone('publish');
       amount: t.amount, gst: t.gst || 0, qty: t.qty || '', printId: t.printId || '', notes: t.notes || '',
       receiptThumbId: t.receiptThumbId || '', receiptUrl: t.receiptId ? env.files.viewUrl(t.receiptId) : '',
       source: t.source, status: t.status || 'OK', voidReason: t.voidReason || '', created: t.created || '',
+      invoiceId: t.source === 'Invoice' && /^invoice:/.test(String(t.externalRef || '')) ? String(t.externalRef).slice(8) : '',
       taxClaim: t.kind === 'Expense' ? (t.taxClaim || tideTaxGuess(t.category, t.description).claim) : '', taxShare: t.taxShare === '' || t.taxShare == null ? '' : Number(t.taxShare),
       repeat: t.kind === 'Expense' && t.repeatId ? repeats.of(t) : null
     };
@@ -4176,6 +4266,7 @@ if (env.workDone) env.workDone('publish');
     sw.wishes.forEach(function (w) { publishData.todo.push({ key: 'site-' + w.key, site: w.key, kind: w.kind, text: w.text, why: w.why, where: 'For your website' }); });
     sw.sent.forEach(function (r) { publishData.todo.unshift({ key: 'sitein-' + r.id, sitein: r, text: 'For the website: ' + r.title, why: r.text ? r.text.slice(0, 140) : r.photos.length + ' photo' + (r.photos.length === 1 ? '' : 's') + ' from ' + env.brand.artistName, where: 'Website' }); });
     link.todo(role).concat(bank.todo(role)).forEach(function (x) { publishData.todo.unshift(x); });
+    if (invoices) invoices.todo(role).forEach(function (x) { publishData.todo.unshift(x); });
     if (role === 'admin') ads.waiting().forEach(function (a) {
       publishData.todo.unshift({ key: 'ad-' + a.id, text: 'OK the spend on “' + a.title + '” ($' + a.total + ')', why: 'It’s over your ad limit, so it waits for you before it can start.', where: 'Content › the post' });
     });
@@ -4186,7 +4277,7 @@ if (env.workDone) env.workDone('publish');
       posting: publishData.posting, todo: todoShown(publishData.todo.concat(role === 'admin' ? adminLinkTodos() : []), role), todoCleared: todoClearedCount(publishData.todo.concat(role === 'admin' ? adminLinkTodos() : []), role), rest: publishData.rest, coverPrintId: publishData.coverPrintId,
       notes: studioData.notes, brief: studioData.brief, notebook: notebook.snapshot(role), noteFolders: notebook.folders(), noteColours: notebook.colours, ai: notebook.ai(role), talk: talkData, setup: setup.status(), news: setup.news(role), guide: tideGuideFor(role), shop: shop.snapshot(role), cal: cal.snapshot(role), mentors: mentors.snapshot(env.user.realRole === 'admin' && !env.practice ? 'admin' : role), siteEd: siteEditor.snapshot(role), inspiration: inspo.snapshot(role), ask: ask.snapshot(), privacy: privacyState(), inspoTags: inspo.tags, inspoFolders: inspo.folders(), direction: direction.snapshot(), reports: reports.snapshot(role), reportKinds: reports.kinds, reportStatuses: reports.statuses,
       hub: hub.snapshot(), links: { mail: link.snapshot(role), bank: bank.snapshot(role), insta: insta.snapshot() },
-      biz: biz.snapshot(), repeats: repeats.snapshot(),
+      biz: biz.snapshot(), repeats: repeats.snapshot(), invoices: invoices ? invoices.snapshot(role, registered) : null,
       aiSpend: role === 'admin' && env.setup && env.setup.spend ? setup.spend() : null,
       aiSavings: role === 'admin' && env.setup && env.setup.savings ? env.setup.savings() : null,
       fx: env.setup && env.setup.fx ? env.setup.fx() : { rate: 1.55, estimate: true },
@@ -4413,7 +4504,17 @@ if (env.workDone) env.workDone('publish');
   }
   // ---------- opening stock
   function stockList() {
-    return rows('stock').filter(function (x) { return !x.deleted; }).map(function (x) { return { id: x.id, what: x.what, where: x.where || '', qty: Number(x.qty) || 0, left: Number(x.left) || 0, costEach: Number(x.costEach) || 0, counted: x.counted || '', note: x.note || '' }; });
+    return rows('stock').filter(function (x) { return !x.deleted; }).map(function (x) { return { id: x.id, what: x.what, where: x.where || '', qty: Number(x.qty) || 0, left: Number(x.left) || 0, costEach: Number(x.costEach) || 0, counted: x.counted || '', note: x.note || '', printId: x.printId || '', size: x.size || '' }; });
+  }
+  /** The stock-sold path, used by a sale from stock and by an invoice: fewer left, and what they cost (for the profit). */
+  function takeStock(id, qty) {
+    var st = rows('stock').filter(function (x) { return x.id === id; })[0]; if (!st) return 0;
+    env.table('stock').update(st.id, { left: Math.max(0, (Number(st.left) || 0) - qty), updated: nowIso() });
+    return r2(qty * (Number(st.costEach) || 0));
+  }
+  function putBackStock(id, qty) {
+    var st = rows('stock').filter(function (x) { return x.id === id; })[0]; if (!st) return;
+    env.table('stock').update(st.id, { left: (Number(st.left) || 0) + (Number(qty) || 0), updated: nowIso() });
   }
   function saveStock(id, p) {
     need(['admin', 'artist']); p = p || {};
@@ -4422,6 +4523,12 @@ if (env.workDone) env.workDone('publish');
     var ce = Number(p.costEach); if (!isFinite(ce) || ce < 0) fail('The cost each needs to be a number (a guess is fine).');
     return env.lock(function () {
       var now = nowIso(), row = { what: what, where: text(p.where, 60), costEach: r2(ce), counted: isDay(String(p.counted || '')) ? p.counted : env.today(), note: text(p.note, 500), updated: now };
+      if ('printId' in p) {   // which artwork and size it is (optional): only read, so a count can price it
+        var art = text(p.printId, 20), pr = art ? rows('prints').filter(function (x) { return x.id === art; })[0] : null;
+        if (art && !pr) fail('That artwork couldn’t be found.');
+        var sz = pr ? list(pr.variants).filter(function (v) { return String(v.size).toLowerCase() === String(p.size || '').toLowerCase(); })[0] : null;
+        row.printId = pr ? art : ''; row.size = sz ? sz.size : (pr ? text(p.size, 40) : '');
+      }
       if (id) { var old = find('stock', id); var sold = (Number(old.qty) || 0) - (Number(old.left) || 0); row.qty = qty; row.left = Math.max(0, qty - sold); env.table('stock').update(id, row); return { id: id }; }
       row.id = env.nextId('ST', 4); row.created = now; row.qty = qty; row.left = qty; row.deleted = false;
       env.table('stock').append(row);
@@ -4435,7 +4542,8 @@ if (env.workDone) env.workDone('publish');
     addTransaction: function (p) { return addTransaction(p); }, saveOwnDay: function (id, p) { return saveOwnDay(id, p); }, expenseCategories: function () { return T.EXPENSE_CATEGORIES.slice(); } });
   var bank = tideBank(env, { fail: fail, need: need, text: text, list: list, rows: rows, nowIso: nowIso, parseCsv: parseCsv, pickColumn: pickColumn,
     addTransaction: function (p) { return addTransaction(p); }, voidTransaction: function (id, why) { return voidTransaction(id, why); }, tagTransaction: tagTransaction,
-    expenseCategories: function () { return T.EXPENSE_CATEGORIES.slice(); }, incomeCategories: function () { return T.INCOME_CATEGORIES.slice(); }, saleChannels: function () { return T.SALE_CHANNELS.slice(); } });
+    expenseCategories: function () { return T.EXPENSE_CATEGORIES.slice(); }, incomeCategories: function () { return T.INCOME_CATEGORIES.slice(); }, saleChannels: function () { return T.SALE_CHANNELS.slice(); },
+    transfers: function () { return invoices ? invoices.transfers() : []; } });
   // ---------- her Instagram shop (LogicInsta.gs; Insta.gs talks to Meta)
   var insta = tideInsta(env, { fail: fail, need: need, text: text, list: list, rows: rows, nowIso: nowIso, liveUrl: function () { try { return siteEditor.liveUrl(); } catch (e) { return ''; } } });
   var shop = tideShop(env, { fail: fail, need: need, text: text, list: list, rows: rows, find: find, nowIso: nowIso, push: publish.push,
@@ -4471,6 +4579,16 @@ if (env.workDone) env.workDone('publish');
   // ---------- business info (LogicHub.gs) and expenses that repeat (LogicBank.gs)
   var biz = tideBiz(env, { fail: fail, need: need, text: text, list: list, rows: rows, nowIso: nowIso, isDay: isDay, checkImage: checkImage });
   var repeats = tideRepeats(env, { fail: fail, need: need, text: text, list: list, rows: rows, find: find, nowIso: nowIso, isDay: isDay, addTransaction: function (p) { return addTransaction(p); } });
+  // ---------- invoices (LogicInvoice.gs): one-off ones, and the centre's from a quarterly count. Into Money through the usual paths.
+  /** A sale or expense made by an invoice: recorded the usual way, then tied to it (and any stock it sold costed). */
+  function invoiceTxn(p, invId, stockCost) {
+    var r = addTransaction(p);
+    env.lock(function () { env.table('ledger').update(r.id, { source: 'Invoice', externalRef: 'invoice:' + invId, stockCost: stockCost > 0 ? r2(stockCost) : '' }); });
+    return r.id;
+  }
+  var invoices = typeof tideInvoices === 'function' ? tideInvoices(env, { fail: fail, need: need, text: text, list: list, rows: rows, nowIso: nowIso, isDay: isDay,
+    takeStock: takeStock, putBackStock: putBackStock, invoiceTxn: invoiceTxn, voidTransaction: function (id, why) { return voidTransaction(id, why); },
+    incomeCategories: function () { return T.INCOME_CATEGORIES.slice(); }, saleChannels: function () { return T.SALE_CHANNELS.slice(); } }) : null;
   /** Recording or changing an expense, with how it repeats (left alone when that isn't said). */
   function withRepeat(p, fn) {
     var says = p && typeof p === 'object' && 'repeat' in p && p.kind !== 'Sale';
@@ -5504,6 +5622,7 @@ if (env.workDone) env.workDone('publish');
   Object.keys(hub.api).forEach(function (k) { out.api[k] = hub.api[k]; });
   Object.keys(biz.api).forEach(function (k) { out.api[k] = biz.api[k]; });
   Object.keys(repeats.api).forEach(function (k) { out.api[k] = repeats.api[k]; });
+  if (invoices) Object.keys(invoices.api).forEach(function (k) { out.api[k] = invoices.api[k]; });
   out.api.addTransaction = function (p) { return withRepeat(p, function () { return addTransaction(p); }); };
   out.api.updateTransaction = function (id, p) { return withRepeat(p && typeof p === 'object' ? Object.assign({}, p, { repeatOf: id }) : p, function () { return updateTransaction(id, p); }); };
   Object.keys(publish.api).forEach(function (k) { out.api[k] = publish.api[k]; });
@@ -9233,6 +9352,10 @@ var TIDE_GUIDE = [
   { id: 'g-later-q', area: 'Getting around', to: 'artist', icon: 'schedule', title: 'Think about it later', say: 'Every question has Later. It comes back by itself in a week.', steps: ['In a question, tap Later.'], go: { view: 'home', tip: 'For you.' } },
   { id: 'g-costing', area: 'Products', to: 'all', icon: 'payments', title: 'Cost a product', say: 'A row per size: your costs, your price, a shop’s cut, what you keep.', steps: ['Open the product › Costing.', 'Type each cost, or From a quote.', 'Another size for each size you sell.'], go: { view: 'ideas', tip: 'Products.' } },
   { id: 'g-receipt-list', area: 'Money', to: 'all', icon: 'receipt_long', title: 'A receipt with several things', say: 'Untick what isn’t for your art; the rest become expenses with the receipt kept.', steps: ['Record an expense › Camera, Gallery or File.', 'Wait for it to be read (up to a minute).', 'Untick, then Add.'], go: { view: 'money', tip: 'Record an expense.' } },
+  { id: 'g-invoices', area: 'Money', to: 'all', icon: 'description', title: 'Invoices', say: 'For commissions and other buyers: “Invoice”, your ABN and “No GST has been charged.”',
+    steps: ['Settings › Invoice details, once: your ABN and bank details.', 'Money › Invoices › New invoice.', 'Share or save it, or Email it.', 'When it’s paid: Mark as paid. The sale goes into Money.', 'A mistake? Void it with a reason: it keeps its number.'], go: { view: 'money', state: { moneyTab: 'invoices' }, find: '.inv-acts', tip: 'Tap New invoice.' } },
+  { id: 'g-centre-count', area: 'Money', to: 'all', icon: 'inventory_2', title: 'Count at the centre', say: 'Each quarter: what sold at the centre, less their 20%, as an invoice.',
+    steps: ['Money › Invoices › Consignment count (Home reminds you at the end of each quarter).', 'Change only what’s different, with − and +.', 'Put in the transfer when it comes: Money gets the sale and the centre’s share.', 'Stock not priced yet? Tap Choose the artwork on its row.'], go: { view: 'money', state: { moneyTab: 'invoices' }, find: '.inv-acts', tip: 'Tap Consignment count.' } },
   { id: 'g-stock', area: 'Money', to: 'all', icon: 'inventory_2', title: 'Opening stock', say: 'Stock from before your ABN, counted once.', steps: ['Money › Stock you already had › Add stock.', 'Selling some: Record a sale › From your opening stock.'], go: { view: 'money', tip: 'Stock you already had.' } },
   { id: 'g-insta-shop', area: 'Posts', to: 'all', icon: 'storefront', title: 'Sell on Instagram', say: 'Your catalogue, kept in step by itself; tags on posts once Meta approves your shop.', steps: ['Settings › Link your accounts › Sell on Instagram.', 'Find my catalogue › Send now.', 'Commerce Manager › send the shop for review.', 'A post › Sells › the artwork.'], go: { view: 'settings', tip: 'Linked accounts.' } },
   { id: 'g-text-size', area: 'Getting around', to: 'all', icon: 'format_size', title: 'Bigger text', say: 'Make everything bigger on this phone.', steps: ['Open Settings.', 'Text size: A, A+ or A++.'], go: { view: 'settings', tip: 'At the top.' } },
@@ -9351,6 +9474,14 @@ var TIDE_CHANGES = [
   { id: '2026-11-30-haliya-sol', on: '2026-11-30', to: 'artist', icon: 'dark_mode', title: 'Haliya Sol has a face',
     say: 'Your helper is now a crescent-moon goddess in dusk lilac, painted in soft watercolour and ink. She breathes and her stars twinkle, opens her eye when you talk, swirls ink while she thinks, and sends a ripple across the sea when something’s done. You can shape how she talks, too: calmer or more playful, briefer or chattier, plainer or more poetic, with words she loves and words she never says. Tell her in the chat as well, and tap Keep it if you like the change.',
     steps: ['Tap Haliya Sol, then the three dots at the top.', 'Tap Its personality.', 'Move the sliders and watch her sample line change, then tap Keep this.', 'How it has grown shows each change you’ve kept.'] },
+  { id: '2026-11-30-invoices', on: '2026-11-30', to: 'all', icon: 'description', title: 'Invoices',
+    say: 'Make a proper invoice for anyone: who it’s to, an artwork at its usual price or a line of your own, and the total. It says “Invoice”, your ABN and “No GST has been charged.” Share it, save it or email it, and when it’s paid the sale goes into Money by itself.',
+    steps: ['Settings › Invoice details: add your ABN and how to pay you, once.', 'Money › Invoices › New invoice.', 'Pick who it’s to, add an artwork or a line of your own, and tap Save invoice.', 'Tap Share or save (Download on a computer) or Email it. When it’s paid, tap Mark as paid.'],
+    go: { view: 'money', state: { moneyTab: 'invoices' }, find: '.inv-acts', tip: 'Tap New invoice.' } },
+  { id: '2026-11-30-centre-count', on: '2026-11-30', to: 'all', icon: 'inventory_2', title: 'Count your prints at the centre',
+    say: 'At the end of each quarter, Home reminds you to count what’s still on the shelf at the centre. Tide Book fills in what it expects, so you only change what’s different. It works out what sold, takes off the centre’s 20%, and makes the centre’s invoice. When the transfer comes, Money gets the sale and the centre’s share.',
+    steps: ['Home › For you › Count, or Money › Invoices › Consignment count.', 'Tap − or + on anything that’s different.', 'Put in the transfer if it has come, then tap Confirm the count.', 'If it comes later: open the invoice and tap Record the transfer.'],
+    go: { view: 'money', state: { moneyTab: 'invoices' }, find: '.inv-acts', tip: 'Tap Consignment count.' } },
   { id: '2026-11-30-selling-in-person', on: '2026-11-30', to: 'all', icon: 'storefront', title: 'QR cards for the centre',
     say: 'A card to print for the Irukandji Shark and Ray Centre, with a code people can scan. It opens a welcome page on your website: thanks for visiting, your prints to order, and your mailing list. After they buy, they’re thanked for visiting. Anyone who joins shows in your Contacts. You can add other places later.',
     steps: ['Website › Selling in person.', 'Tap Print the card, and put it beside your prints.', 'To add another place, tap Add a place, then publish your website.'], go: { view: 'site', tip: 'Tap Selling in person.' } },
@@ -15911,6 +16042,7 @@ var Kit = (function () {
     W.talks.forEach(function (tp) { add('forum', tp.title, 'Answer', function () { openTopic(tp.id); }); });
     var okIds = {}; W.oks.forEach(function (p) { okIds[p.id] = true; add('inventory_2', p.title, 'OK it', function () { openItem(p.id); }); });
     W.todo.forEach(function (t) {
+      if (t.count) { add('inventory_2', t.text, 'Count', function () { todoGo(t); }, function () { return new Promise(function (done, no) { openPause(t.text, function (day) { return api('putOffCount', day, t.quarter).then(done, function (e) { no(e); throw e; }); }, { lead: 'It comes back by itself on the day you pick. With no date, it waits until next quarter.' }); }); }); return; }
       if (t.productId && okIds[t.productId]) return;
       var verb = t.mail ? 'Look' : t.bank ? 'Sort' : t.link ? 'Link' : t.site ? (t.kind === 'photo' ? 'Add photo' : 'Write it') : t.sitein ? 'Put it up' : t.productId ? 'Do it' : 'Do it';
       var ic = t.mail ? 'mail' : t.bank ? 'account_balance' : t.link ? 'link' : t.site ? 'language' : t.sitein ? 'language' : t.productId ? 'front_hand' : 'radio_button_unchecked';
@@ -20069,10 +20201,12 @@ var Kit = (function () {
 
   // ------------------------------------------------------------------ Money
   function viewMoney(main) {
-    var m = S.money, n = 1, todoN = (S.data.shop || {}).todo || 0, mt = S.moneyTab === 'orders' ? 'orders' : 'money';
-    pageTitle(main, 'Money', mt === 'orders' ? 'From your website to the buyer’s door: what to post, what Printful is making, and where each one is.' : 'Financial year ' + m.fyLabel + (m.isCurrent ? '' : ' (past year)'));
-    main.appendChild(rise(h('div', { style: 'margin-bottom:14px' }, K.segmented({ label: 'Show', value: mt, options: [{ value: 'money', label: 'Money' }, { value: 'orders', label: 'Orders', count: todoN || undefined }], onChange: function (v) { S.moneyTab = v; S.animate = true; render(); } })), 1));
+    var m = S.money, n = 1, todoN = (S.data.shop || {}).todo || 0, mt = S.moneyTab === 'orders' || S.moneyTab === 'invoices' ? S.moneyTab : 'money';
+    var invN = (S.data.invoices || {}).countDue ? 1 : 0;
+    pageTitle(main, 'Money', mt === 'orders' ? 'From your website to the buyer’s door: what to post, what Printful is making, and where each one is.' : mt === 'invoices' ? 'For the centre, and anyone else. No GST is charged.' : 'Financial year ' + m.fyLabel + (m.isCurrent ? '' : ' (past year)'));
+    main.appendChild(rise(h('div', { style: 'margin-bottom:14px' }, K.segmented({ label: 'Show', value: mt, options: [{ value: 'money', label: 'Money' }, { value: 'invoices', label: 'Invoices', count: invN || undefined }, { value: 'orders', label: 'Orders', count: todoN || undefined }], onChange: function (v) { S.moneyTab = v; S.animate = true; render(); } })), 1));
     if (mt === 'orders') return viewOrders(main);
+    if (mt === 'invoices') return viewInvoices(main);
     if (m.years.length > 1) {
       main.appendChild(rise(K.choices({ row: true, label: 'Financial year', value: m.fy,
         options: m.years.map(function (y) { return { value: y.fy, label: 'FY ' + y.label }; }),
@@ -20281,6 +20415,12 @@ var Kit = (function () {
       build: function (ctl) {
         function touch() { dirty = true; }
         if (voided) ctl.body.appendChild(h('div', { style: 'margin-bottom:8px' }, note('This record was cancelled: ' + t.voidReason, 'block', 'warn')));
+        if (t && t.invoiceId && !voided) {
+          var iv = invById(t.invoiceId);
+          ctl.body.appendChild(h('div', { style: 'margin-bottom:12px' }, note('This came from ' + (iv ? 'invoice ' + iv.number : 'an invoice') + '. Change or void it there, so the two stay the same.', 'description'),
+            iv ? h('div', { style: 'margin-top:8px' }, btn('tonal', 'Open the invoice', { icon: 'description', sm: true, onclick: function () { ctl.close(); setTimeout(function () { openInvoice(iv.id); }, 280); } })) : null));
+          voided = true;   // shown, not changed here
+        }
         var amount = K.amountField({ value: f.amount || '', onInput: function (v) { f.amount = v; touch(); } });
         // a new expense starts from its receipt: a photo, a picture from the gallery, or a file (a PDF invoice)
         var rcBox = h('div', { class: 'rc-box-wrap' });
@@ -20413,7 +20553,7 @@ var Kit = (function () {
           var s3 = sheetSection('Details');
           s3.appendChild(h('div', { class: 'field-gap' }, date, desc));
           ctl.body.append(s1, s2, s3);
-          if (!t) ctl.body.appendChild(h('p', { class: 'tf-help', style: 'margin:10px 4px 0', text: 'For the centre, one entry for the week’s takings is enough.' }));
+          if (!t) ctl.body.appendChild(h('p', { class: 'tf-help', style: 'margin:10px 4px 0', text: 'For the centre, Money › Invoices › Consignment count records its sales each quarter.' }));
         } else {
           var e1 = sheetSection('Details'); e1.style.marginTop = '12px';
           e1.appendChild(h('div', { class: 'field-gap' },
@@ -20461,6 +20601,383 @@ var Kit = (function () {
     });
   }
 
+  // ------------------------------------------------------------------ Invoices (RP-0019): one-off invoices, and the centre's from a quarterly count
+  function invData() { return S.data.invoices || { list: [], customers: [], consignees: [], details: {}, next: 'INV-0001', quarterEnds: [] }; }
+  function invChip(x) { return x.status === 'Void' ? chip('Void', 'void') : x.status === 'Paid' ? chip('Paid', 'approved', 'check') : x.overdue ? chip('Overdue', 'high') : chip('Unpaid', 'pending'); }
+  function invPeriod(x) { return K.dayLabel(x.periodFrom, true) + ' to ' + K.dayLabel(x.periodTo, true); }
+  function invQuarter(x) { var M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], a = x.periodFrom, b = x.periodTo; return M[+a.slice(5, 7) - 1] + (a.slice(0, 4) === b.slice(0, 4) ? '' : ' ' + a.slice(0, 4)) + ' to ' + M[+b.slice(5, 7) - 1] + ' ' + b.slice(0, 4); }
+  function invById(id) { return byId(invData().list, id); }
+  /** On a phone: the system Share sheet (save it to Files, send it in a message). On the PC: a download. */
+  var INV_SHARE = ('ontouchstart' in window) && !!navigator.share;
+  function giveInvoicePdf(x, b) {
+    if (b) K.setBusy(b, true);
+    return api('invoicePdf', x.id).then(function (res) {
+      if (b) K.setBusy(b, false);
+      var bin = atob(res.data.split(',')[1]), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var file = new File([u8], res.name, { type: 'application/pdf' });
+      if (INV_SHARE && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: res.title }).catch(function () {});
+      var url = URL.createObjectURL(file), a = h('a', { href: url, download: res.name, style: 'display:none' });
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+      toast('✓ ' + res.name + ' saved to Downloads');
+    }).catch(function (e) { if (b) K.setBusy(b, false); fail(e); });
+  }
+  function invEmail(x, b) {
+    K.setBusy(b, true);
+    api('invoicePdf', x.id).then(function (res) {
+      K.setBusy(b, false);
+      var d = invData().details, me = d.bizName || cap(artist()), first = String(x.toName || '').split(/\s+/)[0];
+      openCompose({ to: x.toEmail || '', subject: 'Invoice ' + x.number + ' from ' + me, files: [{ name: res.name, data: res.data }],
+        body: 'Hi ' + first + ',\n\nHere’s invoice ' + x.number + ' for ' + money2(x.total) + (x.status === 'Unpaid' && x.kind !== 'consign' ? ', due ' + K.dayLabel(x.due, true) : '') + '. It’s attached.\n\nThank you,\n' + me });
+    }).catch(function (e) { K.setBusy(b, false); fail(e); });
+  }
+  function invCanEmail() { var M = links().mail || {}; return !ADMIN && !previewing() && !!M.canSend; }
+
+  /** Money › Invoices: newest first, with New invoice and Consignment count. */
+  function viewInvoices(main) {
+    var I = invData(), d = I.details || {}, n = 2;
+    if (I.gstNote) main.appendChild(rise(h('div', { style: 'margin-bottom:12px' }, note('You’re registered for GST now, so your invoices need updating before you send more. Ask ' + adminName() + ' to change them.', 'warning', 'warn')), n++));
+    if (!d.abn || !(d.bizName || artist())) main.appendChild(rise(h('button', { type: 'button', class: 'card pad press soft drafts inv-setup', onclick: openInvoiceDetails },
+      h('span', { class: 'ic' }, icon('edit_note')), h('span', { class: 'grow' }, h('b', { text: 'Add your ABN first' }), h('span', { class: 'body-m', text: 'Your name, ABN and how to pay you go on every invoice.' })), icon('chevron_right')), n++));
+    if (I.countDue) main.appendChild(rise(h('div', { class: 'card pad inv-due' }, h('div', { class: 'inv-due-t' }, icon('inventory_2'), h('b', { text: 'Count your prints at the centre' })),
+      h('p', { class: 'body-m', text: 'The quarter has ended. A quick count makes the centre’s invoice for you.' }), btn('filled', 'Count now', { icon: 'inventory_2', block: true, onclick: openCount })), n++));
+    main.appendChild(rise(h('div', { class: 'inv-acts' }, btn('filled', 'New invoice', { icon: 'add', onclick: function () { openInvoiceForm(null); } }),
+      I.countDue ? null : btn('tonal', 'Consignment count', { icon: 'inventory_2', onclick: openCount })), n++));
+    if (!I.list.length) main.appendChild(rise(emptyState('description', 'No invoices yet', 'A new invoice, or the centre’s from a count, shows here.'), n++));
+    else {
+      var l = h('div', { class: 'list' });
+      I.list.forEach(function (x) {
+        l.appendChild(h('button', { type: 'button', class: 'li press' + (x.status === 'Void' ? ' void' : ''), onclick: function () { openInvoice(x.id); } },
+          h('div', { class: 'th-blank ' + (x.kind === 'consign' ? 'sale' : 'todo-ic') }, icon(x.kind === 'consign' ? 'storefront' : 'description')),
+          h('div', { class: 'grow' }, h('div', { class: 'li-head', text: x.number + ' · ' + x.toName }),
+            h('div', { class: 'li-sup', text: x.kind === 'consign' ? 'Sold ' + invQuarter(x) : K.dayLabel(x.issued, true) + (x.status === 'Unpaid' ? ' · due ' + K.dayLabel(x.due, true) : x.status === 'Paid' ? ' · paid ' + K.dayLabel(x.paidOn, true) : '') })),
+          h('div', { class: 'li-trail' }, h('span', { class: 'amt', text: money2(x.total) }), invChip(x))));
+      });
+      main.appendChild(rise(l, n++));
+    }
+    main.appendChild(rise(h('div', { style: 'text-align:center;margin-top:8px' }, h('button', { type: 'button', class: 'hm-link press', onclick: openInvoiceDetails }, icon('edit_note'), 'Your invoice details')), n++));
+  }
+
+  /** One invoice: what it says, then share it, email it, mark it paid, change it (unpaid only) or void it. */
+  function openInvoice(id) {
+    var x = invById(id); if (!x) { toast('That invoice has gone.'); return; }
+    var consign = x.kind === 'consign';
+    K.sheet({ title: 'Invoice ' + x.number, tall: true, build: function (ctl) {
+      var b = ctl.body;
+      if (x.status === 'Void') b.appendChild(h('div', { style: 'margin-bottom:10px' }, note('Voided: ' + x.voidReason + '. It keeps its number.', 'block', 'warn')));
+      var card = h('div', { class: 'card pad inv-card' },
+        h('div', { class: 'inv-top' }, h('div', { class: 'grow' }, h('div', { class: 'label-s', text: 'To' }), h('div', { class: 'title-m', text: x.toName }),
+          x.toEmail ? h('div', { class: 'body-m inv-dim', text: x.toEmail }) : null), invChip(x)),
+        h('div', { class: 'inv-facts' },
+          h('div', {}, h('span', { text: 'Dated' }), h('b', { text: K.dayLabel(x.issued, true) })),
+          consign ? h('div', {}, h('span', { text: 'Sold' }), h('b', { text: invPeriod(x) })) : h('div', {}, h('span', { text: 'Due' }), h('b', { text: K.dayLabel(x.due, true) })),
+          x.status === 'Paid' ? h('div', {}, h('span', { text: 'Paid' }), h('b', { text: K.dayLabel(x.paidOn, true) + (consign && x.transfer !== '' ? ' · ' + money2(x.transfer) + ' in' : '') })) : null));
+      var lines = h('div', { class: 'inv-lines' });
+      x.lines.forEach(function (l) { lines.appendChild(h('div', { class: 'inv-line' }, h('span', { class: 'grow', text: l.what }), h('span', { class: 'inv-q', text: l.qty + ' × ' + money2(l.price) }), h('b', { text: money2(l.amount) }))); });
+      card.appendChild(lines);
+      var tot = h('div', { class: 'inv-tot' });
+      if (consign) {
+        tot.append(h('div', {}, h('span', { text: 'Sold value' }), h('span', { text: money2(x.subtotal) })),
+          h('div', {}, h('span', { text: 'Less commission ' + x.commissionPct + '%' }), h('span', { text: '−' + money2(x.commission) })),
+          h('div', { class: 'big' }, h('span', { text: 'Amount payable' }), h('b', { text: money2(x.total) })));
+      } else tot.appendChild(h('div', { class: 'big' }, h('span', { text: 'Total' }), h('b', { text: money2(x.total) })));
+      card.append(tot, h('p', { class: 'body-m inv-gst', text: 'No GST has been charged.' }));
+      if (x.transferNote) card.appendChild(h('p', { class: 'body-m inv-dim', text: 'The transfer: ' + x.transferNote }));
+      if (x.note) card.appendChild(h('p', { class: 'body-m inv-dim', text: x.note }));
+      b.appendChild(card);
+      var acts = h('div', { class: 'inv-sheet-acts' });
+      var share = btn(x.status === 'Paid' || x.status === 'Void' ? 'filled' : 'tonal', INV_SHARE ? 'Share or save' : 'Download', { icon: INV_SHARE ? 'share' : 'download', block: true });
+      share.addEventListener('click', function () { giveInvoicePdf(x, share); });
+      acts.appendChild(share);
+      if (invCanEmail() && x.status !== 'Void') { var em = btn('tonal', 'Email it', { icon: 'mail', block: true }); em.addEventListener('click', function () { invEmail(x, em); }); acts.appendChild(em); }
+      if (x.status === 'Unpaid') acts.appendChild(btn('tonal', 'Change it', { icon: 'edit', block: true, onclick: function () { ctl.close(); setTimeout(function () { consign ? openInvoiceNote(x) : openInvoiceForm(x); }, 280); } }));
+      b.appendChild(acts);
+      if (x.ledgerIds.length) b.appendChild(h('p', { class: 'tf-help', style: 'margin:10px 4px 0', text: consign ? 'In Money: the sale, and the centre’s share as an expense.' : 'In Money as a sale.' }));
+      if (x.status !== 'Void') b.appendChild(h('div', { style: 'margin-top:18px;text-align:center' }, btn('text', 'Void this invoice', { danger: true, icon: 'block', onclick: function () {
+        K.ask({ title: 'Void ' + x.number + '?', text: 'It stays in your list marked void, with its number. ' + (x.ledgerIds.length ? 'Its records in Money are cancelled. ' : '') + (x.stockTaken.length ? 'The stock goes back. ' : '') + 'This can’t be undone.',
+          optional: true, label: 'Why? (optional)', options: ['Made by mistake', 'The sale fell through', 'Wrong amounts'], confirmLabel: 'Void it', danger: true })
+          .then(function (why) { if (why === null) return; api('voidInvoice', x.id, why).then(refresh).then(function () { render(); toast(x.number + ' voided.'); ctl.close(); }).catch(fail); });
+      } })));
+      if (x.status === 'Unpaid') ctl.foot.appendChild(btn('filled', consign ? 'Record the transfer' : 'Mark as paid', { icon: 'payments', lg: true, block: true, onclick: function () { openInvoicePaid(x, function () { ctl.close(); }); } }));
+    } });
+  }
+  /** A consignment invoice's lines come from the count: only its dates and note change (void and count again for the rest). */
+  function openInvoiceNote(x) {
+    var f = { issued: x.issued, due: x.due, note: x.note };
+    K.sheet({ title: 'Change ' + x.number, build: function (ctl) {
+      ctl.body.append(note('Its lines come from your count. To change what sold, void it and count again.', 'info'),
+        h('div', { class: 'field-gap', style: 'margin-top:12px' }, h('div', { class: 'field-gap' },
+          K.textField({ label: 'Dated', type: 'date', value: f.issued, onInput: function (v) { f.issued = v; } }), K.textField({ label: 'Due', type: 'date', value: f.due, onInput: function (v) { f.due = v; } })),
+          K.textField({ label: 'Note on the invoice (optional)', value: f.note, maxlength: 500, multiline: true, onInput: function (v) { f.note = v; } })));
+      var save = btn('filled', 'Save', { icon: 'check', lg: true, block: true, onclick: function () {
+        K.setBusy(save, true);
+        api('updateInvoice', x.id, f).then(refresh).then(function () { render(); toast('Saved.'); ctl.close(); }).catch(function (e) { K.setBusy(save, false); fail(e); });
+      } });
+      ctl.foot.appendChild(save);
+    } });
+  }
+
+  /** New or change a one-off invoice: who to (past customers a tap away), lines from an artwork's price or her own, the total live. */
+  function openInvoiceForm(x) {
+    var I = invData(), dd = I.details || {}, dirty = false;
+    var f = x ? { toName: x.toName, toEmail: x.toEmail, toAddress: x.toAddress, issued: x.issued, due: x.due, note: x.note, lines: x.lines.map(function (l) { return Object.assign({}, l); }) }
+      : { toName: '', toEmail: '', toAddress: '', issued: S.data.today, due: '', note: '', lines: [] };
+    function dueFrom(day) { var t = new Date(day + 'T00:00:00'); t.setDate(t.getDate() + (dd.terms == null ? 14 : dd.terms)); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
+    if (!f.due) f.due = dueFrom(f.issued);
+    K.sheet({ title: x ? 'Change ' + x.number : 'New invoice', tall: true, guard: function () { return dirty; }, build: function (ctl) {
+      function touch() { dirty = true; }
+      var b = ctl.body;
+      if (!x) b.appendChild(h('p', { class: 'tf-help', style: 'margin:0 4px 10px', text: 'It will be ' + I.next + '. No GST is charged.' }));
+      // who it's to
+      var email = K.textField({ label: 'Their email (optional)', type: 'email', value: f.toEmail, onInput: function (v) { f.toEmail = v; touch(); } });
+      var addr = K.textField({ label: 'Their address (optional)', value: f.toAddress, multiline: true, maxlength: 300, onInput: function (v) { f.toAddress = v; touch(); } });
+      var name = K.textField({ label: 'Who’s it to?', value: f.toName, maxlength: 120, suggest: I.customers.map(function (c) { return c.name; }).slice(0, 8), suggestReplace: true,
+        onInput: function (v) { f.toName = v; touch(); var c = I.customers.filter(function (c) { return c.name.toLowerCase() === String(v).trim().toLowerCase(); })[0];
+          if (c) { if (!f.toEmail && c.email) { f.toEmail = c.email; email.input.value = c.email; } if (!f.toAddress && c.address) { f.toAddress = c.address; addr.input.value = c.address; } } } });
+      var s1 = sheetSection('Who it’s to'); s1.appendChild(h('div', { class: 'field-gap' }, name, email, addr));
+      // the lines
+      var s2 = sheetSection('What it’s for'), linesEl = h('div', { class: 'inv-edit-lines' }), totalEl = h('div', { class: 'inv-live-total' });
+      function paintLines() {
+        linesEl.textContent = '';
+        f.lines.forEach(function (l, i) {
+          var row = h('div', { class: 'card pad inv-edit-line' },
+            h('div', { class: 'inv-edit-head' }, h('b', { class: 'grow', text: l.printId ? l.what : 'Your own line' }), K.iconBtn('close', 'Take this line off', function () { f.lines.splice(i, 1); touch(); paintLines(); })),
+            l.printId ? null : K.textField({ label: 'What for', value: l.what, maxlength: 200, suggest: ['Commission', 'Delivery', 'Framing'], suggestReplace: true, onInput: function (v) { l.what = v; touch(); } }),
+            h('div', { class: 'cols' }, K.textField({ label: 'How many', inputmode: 'numeric', value: l.qty, onInput: function (v) { l.qty = Math.max(1, Math.round(K.num(v)) || 1); touch(); paintTotal(); } }),
+              K.textField({ label: 'Price each', prefix: '$', inputmode: 'decimal', value: l.price, onInput: function (v) { l.price = K.num(v); touch(); paintTotal(); } })),
+            l.printId && l.base != null && Number(l.price) !== l.base ? h('p', { class: 'tf-help', text: 'Usually ' + money2(l.base) + '. This price is for this invoice only.' }) : null,
+            l.stockId ? h('div', { class: 'inv-stock' }, icon('inventory_2'), h('span', { class: 'grow', text: 'From your stock' }), btn('text', 'Not from stock', { sm: true, onclick: function () { l.stockId = ''; touch(); paintLines(); } })) : null);
+          linesEl.appendChild(row);
+        });
+        paintTotal();
+      }
+      function paintTotal() { var t = f.lines.reduce(function (a, l) { return a + (Number(l.qty) || 0) * (Number(l.price) || 0); }, 0); totalEl.textContent = ''; totalEl.append(h('span', { text: 'Total' }), h('b', { text: money2(t) })); }
+      function addArtwork() {
+        var arts = (S.data.prints || []).filter(function (p) { return p.variants.some(function (v) { return v.price > 0; }); }).sort(function (a, b) { return (b.status === 'Live') - (a.status === 'Live'); });
+        if (!arts.length) { toast('No artworks with prices yet. Add your own line instead.'); return; }
+        K.pickFromList({ title: 'Which artwork?', options: arts.map(function (p) { return { value: p.id, label: p.title }; }) }).then(function (pid) {
+          if (!pid) return;
+          var p = byId(S.data.prints, pid), sizes = p.variants.filter(function (v) { return v.price > 0; });
+          return (sizes.length === 1 ? Promise.resolve(sizes[0].size) : K.pickFromList({ title: 'Which size?', options: sizes.map(function (v) { return { value: v.size, label: v.size + ' · ' + money2(v.price) }; }) })).then(function (sz) {
+            if (!sz) return;
+            var v = sizes.filter(function (x2) { return x2.size === sz; })[0];
+            var st = (S.data.stock || []).filter(function (s) { return s.printId === pid && String(s.size).toLowerCase() === sz.toLowerCase() && s.left > 0; })[0];
+            f.lines.push({ printId: pid, size: sz, what: p.title + ', ' + sz, qty: 1, price: v.price, base: v.price, stockId: st ? st.id : '' }); touch(); paintLines();
+          });
+        });
+      }
+      s2.append(linesEl, h('div', { class: 'inv-add' }, btn('tonal', 'Add an artwork', { icon: 'add', onclick: addArtwork }), btn('tonal', 'Add your own line', { icon: 'edit', onclick: function () { f.lines.push({ what: '', qty: 1, price: '' }); touch(); paintLines(); } })), totalEl);
+      // dates and a note: tucked away (the usual ones are filled in)
+      var more = h('div', { class: 'field-gap', hidden: true }, h('div', { class: 'field-gap' },
+        K.textField({ label: 'Dated', type: 'date', value: f.issued, onInput: function (v) { f.issued = v; touch(); } }), K.textField({ label: 'Due', type: 'date', value: f.due, onInput: function (v) { f.due = v; touch(); } })),
+        K.textField({ label: 'Note on the invoice (optional)', value: f.note, maxlength: 500, multiline: true, onInput: function (v) { f.note = v; touch(); } }));
+      var moreBtn = btn('text', 'Dated ' + K.dayLabel(f.issued, true) + ', due ' + K.dayLabel(f.due, true) + ' · change', { icon: 'edit_calendar', onclick: function () { more.hidden = false; moreBtn.remove(); } });
+      var s3 = sheetSection('Dates'); s3.classList.add('inv-dates'); s3.append(moreBtn, more);
+      b.append(s1, s2, s3);
+      paintLines();
+      if (!x && !f.lines.length) setTimeout(function () { if (!('ontouchstart' in window)) name.input.focus(); }, 60);
+      var save = btn('filled', x ? 'Save changes' : 'Save invoice', { icon: 'check', lg: true, block: true });
+      save.addEventListener('click', function () {
+        if (!String(f.toName).trim()) { toast('Who’s it to?'); name.input.focus(); return; }
+        if (!f.lines.length) { toast('Add an artwork or a line of your own.'); return; }
+        K.setBusy(save, true);
+        var p = { toName: f.toName, toEmail: f.toEmail, toAddress: f.toAddress, issued: f.issued, due: f.due, note: f.note, lines: f.lines.map(function (l) { return { what: l.what, printId: l.printId || '', size: l.size || '', qty: l.qty, price: l.price, stockId: l.stockId || '' }; }) };
+        (x ? api('updateInvoice', x.id, p).then(function () { return { id: x.id }; }) : api('createInvoice', p)).then(function (r) {
+          return refresh().then(function () { dirty = false; K.haptic('success'); render(); ctl.close(); toast(x ? 'Saved.' : '✓ ' + r.number + ' made'); setTimeout(function () { openInvoice(r.id); }, 320); });
+        }).catch(function (e) { K.setBusy(save, false); fail(e); });
+      });
+      ctl.foot.appendChild(save);
+    } });
+  }
+
+  /** Paid: the day (and for the centre, what came in, beside what the count says). Then it's in Money, linked to the invoice. */
+  function openInvoicePaid(x, after) {
+    var consign = x.kind === 'consign', f = { date: S.data.today, transfer: '', accept: false, note: '', markStock: true, category: x.lines.some(function (l) { return l.printId; }) ? 'Prints' : 'Commissions' };
+    var fromStock = x.lines.filter(function (l) { return l.stockId; });
+    K.sheet({ title: consign ? 'Record the transfer' : 'Mark ' + x.number + ' as paid', build: function (ctl) {
+      var b = ctl.body, cmp = h('div', { class: 'inv-cmp' });
+      var date = K.textField({ label: consign ? 'Day it came in' : 'Day it was paid', type: 'date', value: f.date, onInput: function (v) { f.date = v; } }); date.input.max = S.data.today;
+      if (consign) {
+        b.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 6px', text: 'The count says ' + money2(x.total) + ' (' + money2(x.subtotal) + ' sold, less ' + x.commissionPct + '%).' }));
+        b.append(h('div', { class: 'label-m', style: 'margin:8px 2px 0', text: 'How much came in?' }), K.amountField({ label: 'How much came in, in dollars', onInput: function (v) { f.transfer = v; f.accept = false; drawCmp(); } }), cmp);
+      } else {
+        b.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 10px', text: money2(x.total) + ' from ' + x.toName + ' goes into Money as a sale.' }));
+        b.appendChild(h('div', { style: 'margin-bottom:12px' }, h('div', { class: 'label-m', style: 'margin:0 2px 8px', text: 'What was sold?' }), K.choices({ label: 'What was sold?', value: f.category, options: ['Prints', 'Originals', 'Commissions', 'Other income'], onChange: function (v) { f.category = v || f.category; } })));
+        if (fromStock.length) b.appendChild(h('div', { class: 'switch-row' }, h('div', {}, h('div', { class: 'title-m', text: 'Take them off your stock' }), h('div', { class: 'body-m', text: fromStock.map(function (l) { return l.qty + ' × ' + l.what; }).join(', ') })),
+          K.switchBtn({ checked: true, label: 'Take them off your stock', onChange: function (v) { f.markStock = v; } })));
+      }
+      b.appendChild(h('div', { style: 'margin-top:12px' }, date));
+      function drawCmp() {
+        cmp.textContent = '';
+        if (!(f.transfer > 0)) return;
+        var c = consignCompare(f.transfer, x.total);
+        if (c.match) { cmp.appendChild(note(c.words, 'check_circle', 'good')); return; }
+        cmp.appendChild(note(c.words, 'help', 'warn'));
+        var nf = K.textField({ label: 'A note about it (optional)', value: f.note, maxlength: 300, onInput: function (v) { f.note = v; } });
+        cmp.appendChild(h('div', { class: 'inv-cmp-acts' }, btn(f.accept ? 'filled' : 'tonal', f.accept ? 'Accepted as is' : 'Accept as is', { icon: 'check', sm: true, onclick: function () { f.accept = true; drawCmp(); } }),
+          btn('text', 'Void it and count again', { sm: true, onclick: function () {
+            api('voidInvoice', x.id, 'Counted again').then(refresh).then(function () { render(); ctl.close(); if (after) after(); setTimeout(openCount, 320); }).catch(fail);
+          } })));
+        if (f.accept) cmp.appendChild(nf);
+      }
+      var go = btn('filled', consign ? 'Save the transfer' : 'Mark as paid', { icon: 'check', lg: true, block: true });
+      go.addEventListener('click', function () {
+        if (consign && !(f.transfer > 0)) { toast('How much came in?'); return; }
+        if (consign && !consignCompare(f.transfer, x.total).match && !f.accept) { toast('Accept it as is, or count again.'); return; }
+        K.setBusy(go, true);
+        api('markInvoicePaid', x.id, { date: f.date, transfer: f.transfer, accept: f.accept, note: f.note, markStock: f.markStock, category: f.category }).then(function (r) {
+          if (r.mismatch) { K.setBusy(go, false); f.accept = false; drawCmp(); return; }
+          return refresh().then(function () { K.haptic('success'); render(); ctl.close(); if (after) after(); toast(consign ? '✓ In Money: the sale and the centre’s share' : '✓ Paid, and in Money'); });
+        }).catch(function (e) { K.setBusy(go, false); fail(e); });
+      });
+      ctl.foot.appendChild(go);
+    } });
+  }
+  /** The same sums the invoice is made with (LogicInvoice.gs tideConsignMaths), as she types. */
+  function consignCompare(transfer, payable) {
+    var diff = Math.round((Number(transfer) - Number(payable)) * 100) / 100;
+    return Math.abs(diff) <= 1 ? { match: true, words: 'Matches the count.' } : { match: false, words: money2(Math.abs(diff)).replace(/\.00$/, '') + (diff > 0 ? ' more' : ' less') + ' than the count says, maybe a price changed or a miscount.' };
+  }
+  function consignMaths(rows, pct) {
+    var sold = 0, value = 0;
+    rows.forEach(function (r) { var s = Math.max(0, r.expected - r.counted); sold += s; value += s * (Number(r.price) || 0); });
+    value = Math.round(value * 100) / 100;
+    var commission = Math.round(value * pct) / 100;
+    return { sold: sold, value: value, commission: commission, payable: Math.round((value - commission) * 100) / 100 };
+  }
+
+  /** The count at the centre: what Tide Book expects on the shelf, a box for what's still there (− and +), sold shown as she goes. */
+  function openCount() {
+    var f = { transfer: '', accept: false, note: '', counts: {} }, dirty = false;
+    K.sheet({ title: 'Count at the centre', tall: true, guard: function () { return dirty; }, build: function (ctl) {
+      var b = ctl.body, sheet = null, mathsEl = h('div', { class: 'card pad inv-maths' }), cmp = h('div', { class: 'inv-cmp' }), listEl = h('div', { class: 'cnt-list' });
+      b.appendChild(h('p', { class: 'body-m', text: 'Loading…' }));
+      function load() {
+        return api('countSheet', '').then(function (sh) { sheet = sh; sh.rows.forEach(function (r) { if (f.counts[r.key] == null) f.counts[r.key] = r.expected; }); paint(); }).catch(function (e) { b.textContent = ''; b.appendChild(note(String(e && e.message || e), 'error', 'warn')); });
+      }
+      function rowsNow() { return sheet.rows.map(function (r) { return Object.assign({}, r, { counted: Math.max(0, Number(f.counts[r.key]) || 0) }); }); }
+      function paint() {
+        b.textContent = ''; ctl.foot.textContent = '';
+        var c = sheet.consignee;
+        if (!sheet.rows.length) {
+          b.append(emptyState('inventory_2', 'Nothing at the centre yet', 'Add the prints that are there under Stock you already had, with Where it is: ' + c.place + '.'),
+            h('div', { style: 'text-align:center' }, btn('tonal', 'Stock you already had', { icon: 'inventory_2', onclick: function () { ctl.close(); setTimeout(openStock, 280); } })));
+          return;
+        }
+        b.appendChild(h('p', { class: 'body-m inv-lead', text: 'How many of each are still on the shelf? Tide Book has filled in what it expects, so change only what’s different.' }));
+        b.appendChild(h('p', { class: 'tf-help', style: 'margin:0 4px 12px', text: c.name + ' · sold ' + K.dayLabel(sheet.period.from, true) + ' to ' + K.dayLabel(sheet.period.to, true) }));
+        listEl.textContent = '';
+        sheet.rows.forEach(function (r) { listEl.appendChild(countRow(r)); });
+        b.appendChild(listEl);
+        b.append(mathsEl, h('div', { class: 'label-m', style: 'margin:16px 2px 0', text: 'Money in (optional)' }),
+          h('p', { class: 'tf-help', style: 'margin:2px 4px 0', text: 'The transfer from the centre, if it has come. You can add it later.' }),
+          K.amountField({ label: 'The transfer from the centre, in dollars', value: f.transfer, onInput: function (v) { f.transfer = v; f.accept = false; drawMaths(); } }), cmp);
+        drawMaths();
+        var go = btn('filled', 'Confirm the count', { icon: 'check', lg: true, block: true });
+        go.addEventListener('click', function () {
+          var rs = rowsNow(), unpriced = rs.filter(function (r) { return r.counted < r.expected && r.price == null; })[0];
+          if (unpriced) { toast('Say which artwork “' + unpriced.title + '” is first.'); return; }
+          if (f.transfer > 0 && !consignCompare(f.transfer, consignMaths(rs, c.commissionPct).payable).match && !f.accept) { toast('Count again, or accept the transfer as is.'); return; }
+          K.setBusy(go, true);
+          api('confirmCount', '', { counts: f.counts, transfer: f.transfer || '', accept: f.accept, transferNote: f.note }).then(function (r) {
+            return refresh().then(function () {
+              dirty = false; K.haptic('success'); render();
+              if (!r.id) { ctl.celebrate('Counted', 'Nothing sold since last time. See you next quarter.'); return; }
+              ctl.close(); toast('✓ ' + r.number + ' made for the centre' + (r.paid ? ', and in Money' : ''));
+              setTimeout(function () { openInvoice(r.id); }, 320);
+            });
+          }).catch(function (e) { K.setBusy(go, false); fail(e); });
+        });
+        ctl.foot.appendChild(go);
+      }
+      function countRow(r) {
+        var box = h('div', { class: 'card pad cnt-row' }), soldEl = h('div', { class: 'cnt-sold' }), flag = h('div');
+        var input = h('input', { type: 'text', inputmode: 'numeric', class: 'cnt-n', value: String(f.counts[r.key]), 'aria-label': 'How many ' + r.title + ' are on the shelf' });
+        function set(v) { v = Math.max(0, Math.min(9999, Math.round(Number(v)) || 0)); f.counts[r.key] = v; input.value = String(v); dirty = true; draw(); drawMaths(); }
+        input.addEventListener('input', function () { var v = input.value.replace(/[^0-9]/g, ''); if (v !== input.value) input.value = v; f.counts[r.key] = v === '' ? 0 : Number(v); dirty = true; draw(); drawMaths(); });
+        input.addEventListener('focus', function () { input.select(); });
+        function draw() {
+          var n = Number(f.counts[r.key]) || 0, sold = Math.max(0, r.expected - n), over = n - r.expected;
+          soldEl.textContent = sold ? 'Sold ' + sold + (r.price != null ? ' · ' + money2(sold * r.price) : '') : over > 0 ? 'None sold' : 'None sold';
+          soldEl.classList.toggle('some', sold > 0);
+          flag.textContent = '';
+          if (over > 0) flag.appendChild(h('div', { class: 'cnt-flag' }, note(over + ' more than Tide Book expected. Did you drop more off?', 'warning', 'warn'),
+            r.stockIds.length === 1 ? btn('tonal', 'Add ' + over + ' to your stock', { sm: true, icon: 'add', onclick: function (e) {
+              var st = byId(S.data.stock || [], r.stockIds[0]); if (!st) return; var bt = e.currentTarget; K.setBusy(bt, true);
+              api('saveStock', st.id, Object.assign({}, st, { qty: st.qty + over })).then(refresh).then(load).then(function () { toast('✓ ' + over + ' added to your stock'); }).catch(function (er) { K.setBusy(bt, false); fail(er); });
+            } }) : null));
+          if (r.price == null) flag.appendChild(h('div', { class: 'cnt-flag' }, note('Which artwork and size is this? Then its print price is used.', 'help'),
+            btn('tonal', 'Choose the artwork', { sm: true, icon: 'edit', onclick: function () { pickArt(r); } })));
+        }
+        box.append(h('div', { class: 'cnt-head' }, h('b', { class: 'grow', text: r.title }), h('span', { class: 'cnt-exp', text: 'Expected ' + r.expected })),
+          h('div', { class: 'cnt-step' }, h('button', { type: 'button', class: 'cnt-btn press', 'aria-label': 'One fewer ' + r.title, onclick: function () { set((Number(f.counts[r.key]) || 0) - 1); } }, icon('remove')),
+            h('label', { class: 'cnt-box' }, h('span', { text: 'On the shelf' }), input),
+            h('button', { type: 'button', class: 'cnt-btn press', 'aria-label': 'One more ' + r.title, onclick: function () { set((Number(f.counts[r.key]) || 0) + 1); } }, icon('add'))),
+          soldEl, flag);
+        draw();
+        return box;
+      }
+      function pickArt(r) {
+        var arts = (S.data.prints || []).filter(function (p) { return p.variants.some(function (v) { return v.price > 0; }); });
+        K.pickFromList({ title: 'Which artwork is “' + r.title + '”?', options: arts.map(function (p) { return { value: p.id, label: p.title }; }) }).then(function (pid) {
+          if (!pid) return;
+          var p = byId(S.data.prints, pid), sizes = p.variants.filter(function (v) { return v.price > 0; });
+          return (sizes.length === 1 ? Promise.resolve(sizes[0].size) : K.pickFromList({ title: 'Which size?', options: sizes.map(function (v) { return { value: v.size, label: v.size + ' · ' + money2(v.price) }; }) })).then(function (sz) {
+            if (!sz) return;
+            return Promise.all(r.stockIds.map(function (id) { return api('linkStock', id, pid, sz); })).then(refresh).then(function () { delete f.counts[r.key]; return load(); });
+          });
+        }).catch(fail);
+      }
+      function drawMaths() {
+        var c = sheet.consignee, m = consignMaths(rowsNow(), c.commissionPct);
+        mathsEl.textContent = '';
+        mathsEl.append(h('div', { class: 'inv-tot' },
+          h('div', {}, h('span', { text: 'Sold value' + (m.sold ? ' (' + m.sold + ' print' + (m.sold === 1 ? '' : 's') + ')' : '') }), h('span', { text: money2(m.value) })),
+          h('div', {}, h('span', { text: 'Less commission ' + c.commissionPct + '%' }), h('span', { text: '−' + money2(m.commission) })),
+          h('div', { class: 'big' }, h('span', { text: 'Amount owed' }), h('b', { text: money2(m.payable) }))));
+        cmp.textContent = '';
+        if (!(f.transfer > 0)) return;
+        var cc = consignCompare(f.transfer, m.payable);
+        if (cc.match) { cmp.appendChild(note(cc.words, 'check_circle', 'good')); return; }
+        cmp.appendChild(note(cc.words, 'help', 'warn'));
+        cmp.appendChild(h('div', { class: 'inv-cmp-acts' }, btn('tonal', 'Count again', { sm: true, icon: 'undo', onclick: function () { var first = listEl.querySelector('.cnt-n'); if (first) { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { first.focus(); }, 300); } } }),
+          btn(f.accept ? 'filled' : 'tonal', f.accept ? 'Accepted as is' : 'Accept as is', { sm: true, icon: 'check', onclick: function () { f.accept = true; drawMaths(); } })));
+        if (f.accept) cmp.appendChild(K.textField({ label: 'A note about it (optional)', value: f.note, maxlength: 300, onInput: function (v) { f.note = v; } }));
+      }
+      load();
+    } });
+  }
+
+  /** Her details on every invoice, how she's paid, the numbers, and the centre. (Settings › About my business, and Money › Invoices.) */
+  function openInvoiceDetails() {
+    var I = invData(), d = Object.assign({}, I.details || {}), centre = Object.assign({}, (I.consignees || [])[0] || { id: 'CG-0001', name: 'Irukandji Shark and Ray Centre', address: '', commissionPct: 20, place: 'Irukandji' }), dirty = false;
+    if (/^\d{11}$/.test(d.abn || '')) d.abn = d.abn.replace(/^(\d\d)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4');
+    if (/^\d{6}$/.test(d.bsb || '')) d.bsb = d.bsb.slice(0, 3) + '-' + d.bsb.slice(3);
+    K.sheet({ title: 'Your invoice details', tall: true, guard: function () { return dirty; }, build: function (ctl) {
+      function tf(o, obj, key) { return K.textField(Object.assign({ value: obj[key], onInput: function (v) { obj[key] = v; dirty = true; } }, o)); }
+      var b = ctl.body;
+      var s1 = sheetSection('On every invoice');
+      s1.appendChild(h('div', { class: 'field-gap' }, tf({ label: 'Business name', maxlength: 120, placeholder: cap(artist()) }, d, 'bizName'), tf({ label: 'ABN', inputmode: 'numeric', maxlength: 14, help: '11 numbers, from your ABN letter.' }, d, 'abn'),
+        tf({ label: 'Email', type: 'email', maxlength: 200 }, d, 'email'), tf({ label: 'Phone', type: 'tel', maxlength: 40 }, d, 'phone')));
+      var s2 = sheetSection('How to pay you (optional)');
+      s2.appendChild(h('div', { class: 'field-gap' }, tf({ label: 'Account name', maxlength: 80 }, d, 'accountName'), tf({ label: 'BSB', inputmode: 'numeric', maxlength: 7 }, d, 'bsb'), tf({ label: 'Account number', inputmode: 'numeric', maxlength: 12 }, d, 'account'),
+        h('p', { class: 'tf-help', style: 'margin:0 4px', text: 'Shown on your invoices so people can pay by bank transfer.' })));
+      var s3 = sheetSection('Numbers and days to pay');
+      s3.appendChild(h('div', { class: 'field-gap' }, tf({ label: 'First invoice number', inputmode: 'numeric', help: 'The next is ' + I.next + '. Numbers are never reused.' }, d, 'start'), tf({ label: 'Days to pay', inputmode: 'numeric', suffix: 'days' }, d, 'terms')));
+      var s4 = sheetSection('The centre');
+      s4.appendChild(h('div', { class: 'field-gap' }, tf({ label: 'Name', maxlength: 120 }, centre, 'name'), tf({ label: 'Address (optional)', multiline: true, maxlength: 300 }, centre, 'address'),
+        tf({ label: 'Their share', inputmode: 'decimal', suffix: '%', help: 'What the centre keeps from each sale.' }, centre, 'commissionPct')));
+      b.append(s1, s2, s3, s4);
+      var save = btn('filled', 'Save', { icon: 'check', lg: true, block: true, onclick: function () {
+        K.setBusy(save, true);
+        api('saveInvoiceDetails', d).then(function () { return api('saveConsignee', centre.id, centre); }).then(refresh).then(function () { dirty = false; K.haptic('success'); render(); toast('Saved.'); ctl.close(); })
+          .catch(function (e) { K.setBusy(save, false); fail(e); });
+      } });
+      ctl.foot.appendChild(save);
+    } });
+  }
+
   // ------------------------------------------------------------------ Content studio
   var FORMAT_ICON = { 'Photo post': 'image', 'Carousel': 'view_carousel', 'Reel': 'movie', 'Story': 'amp_stories', 'Ad': 'campaign' };
   var STAGES_SHOWN = [['Looking', 'Look'], ['Asking', 'Ask'], ['Planning', 'Plan'], ['Drafting', 'Draft'], ['Done', 'Review']];
@@ -20495,13 +21012,13 @@ var Kit = (function () {
   /** Pause: when to come back to it. Quick picks, or any day on the calendar. onPick(day) gets 'YYYY-MM-DD' or '' (no date). */
   function dayFromNow(n, months) { var d = new Date(); if (months) d.setMonth(d.getMonth() + months); else d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function pauseLabel(day) { return day ? 'Parked · back ' + K.dayLabel(day, true) : 'Parked'; }
-  function openPause(title, onPick) {
+  function openPause(title, onPick, opts) {
     var picks = [['Tomorrow', dayFromNow(1)], ['In a week', dayFromNow(7)], ['In a month', dayFromNow(0, 1)], ['In 3 months', dayFromNow(0, 3)]];
     var chosen = dayFromNow(7);
     K.sheet({
       title: 'Park “' + title + '” for now',
       build: function (ctl) {
-        ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 12px;color:var(--on-surface-variant)', text: 'Nothing is lost. It waits where it is, you get a reminder the day before, and on the day it comes back by itself.' }));
+        ctl.body.appendChild(h('p', { class: 'body-m', style: 'margin:0 0 12px;color:var(--on-surface-variant)', text: (opts && opts.lead) || 'Nothing is lost. It waits where it is, you get a reminder the day before, and on the day it comes back by itself.' }));
         var dateF = K.textField({ label: 'Or pick a day', type: 'date', value: chosen, onInput: function (v) { chosen = v; ch.set && ch.set(''); } });
         var ch = K.choices({ label: 'When to come back to it', value: chosen, options: picks.map(function (p) { return { value: p[1], label: p[0] }; }),
           onChange: function (v) { if (v) { chosen = v; dateF.input.value = v; } } });
@@ -23939,6 +24456,7 @@ var Kit = (function () {
 
   /** Where a to-do line takes her. */
   function todoGo(t) {
+    if (t.count) { S.moneyTab = 'invoices'; go('money'); setTimeout(openCount, 420); return; }
     if (t.mail) { openMail(); return; }
     if (t.bank) { openBank(); return; }
     if (t.link) { openLinkAccounts(); return; }
@@ -24563,14 +25081,25 @@ var Kit = (function () {
         b.appendChild(note('Bought before your ABN? Ask your accountant how to claim it.', 'info'));
       }
       function edit(x) {
-        var v = Object.assign({ what: '', where: '', qty: '', costEach: '', counted: S.data.today, note: '' }, x || {});
+        var v = Object.assign({ what: '', where: '', qty: '', costEach: '', counted: S.data.today, note: '', printId: '', size: '' }, x || {}), artWrap = h('div');
         K.sheet({ title: x ? x.what : 'Add stock', build: function (c2) {
           c2.body.appendChild(h('div', { class: 'field-gap' },
             K.textField({ label: 'What', value: v.what, maxlength: 120, suggest: ['A6 prints', 'Postcards', '30x30 posters'], suggestReplace: true, onInput: function (t2) { v.what = t2; } }),
             K.textField({ label: 'Where it is', value: v.where, maxlength: 60, suggest: ['Irukandji', 'At home'], suggestReplace: true, onInput: function (t2) { v.where = t2; } }),
             h('div', { class: 'cols' }, K.textField({ label: 'How many', inputmode: 'numeric', value: v.qty, onInput: function (t2) { v.qty = K.num(t2); } }),
               K.textField({ label: 'Cost each (a guess is fine)', prefix: '$', inputmode: 'decimal', value: v.costEach, onInput: function (t2) { v.costEach = K.num(t2); } })),
-            K.textField({ label: 'Counted on', type: 'date', value: v.counted, onInput: function (t2) { v.counted = t2; } })));
+            K.textField({ label: 'Counted on', type: 'date', value: v.counted, onInput: function (t2) { v.counted = t2; } }), artWrap));
+          function drawArt() {
+            artWrap.textContent = '';
+            var arts = (S.data.prints || []).filter(function (p) { return p.variants.some(function (z) { return z.price > 0; }); });
+            if (!arts.length) return;
+            artWrap.appendChild(K.pickField({ label: 'Which artwork? (optional)', value: v.printId || '', empty: 'Not one artwork', options: [{ value: '', label: 'Not one artwork' }].concat(arts.map(function (p) { return { value: p.id, label: p.title }; })),
+              onChange: function (id) { v.printId = id || ''; v.size = ''; drawArt(); } }));
+            var art = v.printId ? byId(S.data.prints, v.printId) : null;
+            if (art) artWrap.appendChild(h('div', { style: 'margin-top:10px' }, K.choices({ label: 'Size', value: v.size, options: art.variants.filter(function (z) { return z.price > 0; }).map(function (z) { return { value: z.size, label: z.size + ' · ' + money2(z.price) }; }), onChange: function (sz) { v.size = sz || ''; } })));
+            artWrap.appendChild(h('p', { class: 'tf-help', style: 'margin:6px 4px 0', text: 'So a count at the centre knows its print price.' }));
+          }
+          drawArt();
           var save = btn('filled', 'Save', { icon: 'check', lg: true, block: true, onclick: function () {
             K.setBusy(save, true);
             api('saveStock', x ? x.id : '', v).then(refresh).then(function () { K.haptic('success'); c2.close(); render(); paint(); }).catch(function (e) { K.setBusy(save, false); fail(e); });
@@ -25075,6 +25604,10 @@ var Kit = (function () {
     main.appendChild(rise(h('button', { class: 'card pad press soft drafts', type: 'button', style: 'margin:0 0 16px', onclick: function () { openSuppliers(); } },
       h('span', { class: 'ic' }, icon('storefront')), h('span', { class: 'grow' }, h('b', { text: 'My suppliers' }),
         h('span', { class: 'body-m', text: (S.data.suppliers || []).length ? (S.data.suppliers || []).map(function (x) { return x.name; }).slice(0, 4).join(', ') : 'Your go-to shops, one tap from what you order.' })), icon('chevron_right')), 1));
+    var invD = (S.data.invoices || {}).details || {};
+    main.appendChild(rise(h('button', { class: 'card pad press soft drafts', type: 'button', style: 'margin:0 0 16px', onclick: function () { openInvoiceDetails(); } },
+      h('span', { class: 'ic' }, icon('description')), h('span', { class: 'grow' }, h('b', { text: 'Invoice details' }),
+        h('span', { class: 'body-m', text: invD.abn ? [invD.bizName, 'ABN ' + invD.abn, invD.bsb ? 'bank details added' : ''].filter(String).join(' · ') : 'Your ABN, how to pay you, and the centre’s share.' })), icon('chevron_right')), 1));
     main.appendChild(rise(linksSection(), 1));
     var p = section('Pricing');
     p.appendChild(h('div', { class: 'card pad field-gap', style: '--sheet-bg:var(--surface-lowest)' },
