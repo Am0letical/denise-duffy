@@ -9473,6 +9473,14 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-11-30-haliya-everywhere', on: '2026-11-30', to: 'artist', icon: 'phone_iphone', title: 'Haliya Sol, everywhere',
+    say: 'Haliya Sol made you a little video about what’s new: tap to hear her. And she can be an app of her own on your phone and computer now, for anything at all: the same Haliya Sol, in the same look, who talks the same way. What she remembers in Tide Book stays in Tide Book.',
+    steps: ['Tap Play it again below to watch the video, then Show me how.', 'Tap Get Haliya Sol on this phone. A page opens.', 'Sign in there with the email you use for Tide Book. First time? Tap I’m new and choose a password.', 'In Chrome, tap ⋮ at the top right, then Install app (or Add to Home screen). On a computer, click the install icon at the end of the address bar.'],
+    go: { announce: true, label: 'Play it again', icon: 'play_circle' } },
+  { id: '2026-11-30-haliya-everywhere-admin', on: '2026-11-30', to: 'admin', icon: 'phone_iphone', title: 'Denise’s Haliya Sol video and her own app',
+    say: 'The next time Denise opens Tide Book, Haliya Sol’s What’s new video plays (one tap for sound), then three steps for having Haliya Sol as her own app. Her button links her account there to Haliya Sol by itself, the first time she signs in with her Tide Book email. It never opens by itself for you or in the practice copy.',
+    steps: ['Tap Play it again to see what she’ll see (her button is greyed out for you).', 'Nothing to set up: the invitation is signed with Tide Book’s own key, lasts 30 minutes and works once.'],
+    go: { announce: true, label: 'Play it again', icon: 'play_circle' } },
   { id: '2026-11-30-haliya-sol-anything', on: '2026-11-30', to: 'artist', icon: 'auto_awesome', title: 'Haliya Sol, for anything',
     say: 'Chat with Haliya Sol about anything now, not just Tide Book: ideas, plans, writing, explaining things. Ask her to write something and she writes it in full, as a page you can copy, share or save as a PDF. Show her photos and files with the clip by the microphone. Ask her to make a picture or a short video: it follows your brand kit and the look of your own artworks, and if one drifts, tap Closer to my style. And share things to her from your phone: a photo, a link or some words, from any app. Anything personal stays at home; everyday things may get help from outside the house so the answer is better, and she says so when it does. Videos show what they cost and wait for your tap.',
     steps: ['Open Haliya Sol and ask her anything, the way you would ask a friend.', 'Want something written? Ask for it: it comes as a page with Copy, Share and Save as PDF.', 'Tap the clip by the microphone to add a photo (camera or gallery) or a file, then ask about it.', 'Ask her to make a picture, or a short video: a video shows what it costs first, and you tap to go ahead.', 'From another app on your phone, tap Share, then Tide Book, then Ask Haliya Sol about it: she opens with it in the box. Nothing goes until you tap send. Saving to Inspiration is still there too.', 'What gets sent, and where: her ••• at the top.'],
@@ -16887,10 +16895,18 @@ var Kit = (function () {
     var N = S.data.news || { unseen: [], list: [] };
     return all ? N.list : N.list.filter(function (c) { return N.unseen.indexOf(c.id) >= 0; });
   }
+  /** Haliya Sol, everywhere (Dev HQ's announcement kit, pc-server/announce): once for Denise, her reel and then three steps for her
+   *  own Haliya Sol app. The server decides who it's for (never the admin or the practice copy by itself). Then: then(). */
+  function announceSoon(then) {
+    if (window.TIDE_DEMO || !window.AnnounceKit) return then();
+    window.AnnounceKit.start({ app: 'Tide Book', she: 'she', her: 'her', done: then,
+      busy: function () { return !!(K.openSheets() || document.querySelector('.dialog-wrap')); },
+      call: function (m, b) { return fetch('announce', { method: m, headers: { 'Content-Type': 'application/json' }, body: m === 'GET' ? undefined : JSON.stringify(b || {}) }).then(function (r) { return r.json(); }); } });
+  }
   /** Opens by itself once she's in, when there's something she hasn't seen. Never over another sheet. */
   function whatsNewSoon(n) {
     if (window.TIDE_DEMO || !newsList(false).length) return;
-    if (K.openSheets() || document.querySelector('.dialog-wrap')) { if ((n || 0) < 120) setTimeout(function () { whatsNewSoon((n || 0) + 1); }, 1000); return; }
+    if (K.openSheets() || document.querySelector('.dialog-wrap, .ak-veil')) { if ((n || 0) < 120) setTimeout(function () { whatsNewSoon((n || 0) + 1); }, 1000); return; }
     whatsNew(false);
   }
   function whatsNew(all) {
@@ -16915,7 +16931,7 @@ var Kit = (function () {
             var ol = h('ol', { class: 'news-steps' });
             (c.steps || []).forEach(function (s) { ol.appendChild(h('li', { text: s })); });
             card.appendChild(ol);
-            if (c.go) card.appendChild(h('div', { style: 'margin-top:10px' }, btn('tonal', 'Show me', { icon: 'touch_app', sm: true, onclick: function () {
+            if (c.go) card.appendChild(h('div', { style: 'margin-top:10px' }, btn('tonal', c.go.label || 'Show me', { icon: c.go.icon || 'touch_app', sm: true, onclick: function () {
               api('seenChanges', [c.id]).then(refresh).catch(function () {}); S.data.news.unseen = S.data.news.unseen.filter(function (x) { return x !== c.id; });
               ctl.close('later'); setTimeout(function () { showMe(c.go); }, 320);
             } })));
@@ -16930,6 +16946,7 @@ var Kit = (function () {
   }
   /** "Show me": takes her to the place, and rings the thing with a short tip. A tap anywhere puts it away. */
   function showMe(g) {
+    if (g.announce) { if (window.AnnounceKit) window.AnnounceKit.replay(); return; }   // "Play it again": Haliya Sol's reel and the steps
     Object.keys(g.state || {}).forEach(function (k) { S[k] = g.state[k]; });
     go(g.view || 'home');
     var tries = 0;
@@ -25867,7 +25884,7 @@ var Kit = (function () {
   }
 
   textSize(null);
-  refresh().then(render).then(function () { if (!takeShare() && !takeShortcut() && !takeLinkReturn()) setTimeout(function () { artistWelcome(); consentSoon(function () { setTimeout(whatsNewSoon, 900); setTimeout(usageSoon, 2600); }); setTimeout(helperStart, 900); }, 600); }).catch(function (e) {
+  refresh().then(render).then(function () { if (!takeShare() && !takeShortcut() && !takeLinkReturn()) setTimeout(function () { artistWelcome(); consentSoon(function () { announceSoon(function () { setTimeout(whatsNewSoon, 900); setTimeout(usageSoon, 2600); }); }); setTimeout(helperStart, 900); }, 600); }).catch(function (e) {
     var main = $('#main');
     main.textContent = '';
     main.appendChild(h('div', { class: 'empty', style: 'margin-top:48px' }, icon('cloud_off'),
