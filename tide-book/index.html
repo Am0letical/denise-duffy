@@ -9525,6 +9525,9 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-12-01-made-at-home', on: '2026-12-01', to: 'artist', icon: 'home', title: 'Pictures made at home first',
+    say: 'When you ask Haliya Sol for a picture or a short video, it’s now made on the home computer first: nothing leaves it and it costs nothing, though it takes a few minutes. In a hurry? Tap Rush to have Google make it sooner; you see the cost first and nothing goes without your tap.',
+    steps: ['Ask Haliya Sol for a picture or a short video, as before.', 'A card shows it being made, with about how long it will take. You can keep chatting meanwhile.', 'Want it sooner? Tap Rush. It shows what Google would charge, and only goes if you tap again.', 'If it can’t be made at home this time, the card says so and offers Rush.'] },
   { id: '2026-12-01-reels-vs-usual', on: '2026-12-01', to: 'artist', icon: 'trending_up', title: 'How each reel did, against your usual',
     say: 'A day or two after a reel goes out, Posted shows whether it did above, about or below your usual: how long people kept watching first, then views, and only ever against your own reels. When one did well, or not so well, Make a new version gives you a draft with a fresh first line to OK. Never the same post again, and nothing goes out without you.',
     steps: ['Open Social, then Approved and out.', 'Under Posted, a reel shows Above, About or Below your usual once there are a few to compare it with.', 'Tap Make a new version. A draft with a new first line comes to Review.', 'OK it, change it, or let it go, as with any post.'],
