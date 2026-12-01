@@ -9525,6 +9525,9 @@ var TIDE_GUIDE = [
 function tideGuideFor(role) { return TIDE_GUIDE.filter(function (c) { return c.to === 'all' || c.to === role; }); }
 
 var TIDE_CHANGES = [
+  { id: '2026-12-01-intro-again', on: '2026-12-01', to: 'artist', icon: 'replay', title: 'Watch Haliya Sol’s introduction again',
+    say: 'Haliya Sol’s little introduction video is now in her own menu, so you can watch it again any time. And if she ever can’t answer for a moment, she tries again by herself; if she still can’t, a Try again button shows under your message.',
+    steps: ['Open Haliya Sol, then tap ••• at the top of the chat.', 'Tap Watch my introduction again.', 'If Haliya Sol ever can’t answer, tap Try again under the message.'] },
   { id: '2026-12-01-made-at-home', on: '2026-12-01', to: 'artist', icon: 'home', title: 'Pictures made at home first',
     say: 'When you ask Haliya Sol for a picture or a short video, it’s now made on the home computer first: nothing leaves it and it costs nothing, though it takes a few minutes. In a hurry? Tap Rush to have Google make it sooner; you see the cost first and nothing goes without your tap.',
     steps: ['Ask Haliya Sol for a picture or a short video, as before.', 'A card shows it being made, with about how long it will take. You can keep chatting meanwhile.', 'Want it sooner? Tap Rush. It shows what Google would charge, and only goes if you tap again.', 'If it can’t be made at home this time, the card says so and offers Rush.'] },
